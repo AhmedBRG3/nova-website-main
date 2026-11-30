@@ -1,0 +1,9 @@
+# Files uploaded in /admin. Only the generated photo sizes (up-<id>-<width>.jpg/.webp)
+# and logos (logo-<id>.png/.webp) are served; nothing in this folder can run as code.
+<IfModule mod_mime.c>
+  RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .pl .py .cgi .shtml
+  RemoveType .php .phtml .php3 .php4 .php5 .php7 .php8 .phar
+</IfModule>
+<FilesMatch "^(?!(up-[a-f0-9]{10}-[0-9]{3,4}\.(jpg|webp)|logo-[a-f0-9]{10}\.(png|webp))$)">
+  Require all denied
+</FilesMatch>

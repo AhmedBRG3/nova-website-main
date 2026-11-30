@@ -1,8 +1,8 @@
 // ─────────────────────────────────────────
 //  App.jsx
 //  Root component — owns the preloader state
-//  and routes between the single-page home
-//  layout and individual case-study pages.
+//  and routes between Home, Work, Contact, the
+//  case studies and the pages from /admin.
 //
 //  When Preloader calls onDone(), we add the
 //  `loaded` class to <body>. Almost every
@@ -25,62 +25,71 @@
 //    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Bodoni+Moda:ital,opsz,wght@1,6..96,500;1,6..96,600&display=swap" rel="stylesheet">
 //    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 // ─────────────────────────────────────────
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import GlobalStyles from './styles/GlobalStyles';
 import Preloader from './components/Preloader';
 import Grain from './components/Grain';
 import Cursor from './components/Cursor';
-import SceneDirector from './components/SceneDirector';
 import RouteWipe from './components/RouteWipe';
 import WhatsAppButton from './components/WhatsAppButton';
 import ProgressBar from './components/ProgressBar';
 import Navbar from './components/Navbar';
-import Hero from './components/Hero';
-import Services from './components/Services';
-import About from './components/About';
-import Portfolio from './components/Portfolio';
-import Clients from './components/Clients';
-import Contact from './components/Contact';
+import Home from './components/Home';
+import WorkHub from './components/WorkHub';
+import ContactPage from './components/ContactPage';
 import Footer from './components/Footer';
 import ProjectDetail from './components/ProjectDetail';
 import InfoPage from './components/InfoPage';
 import NotFound from './components/NotFound';
-import { IEIBlock, SMSBlock, FFWBlock, YBEBlock } from './components/story';
-import useSeo from './hooks/useSeo';
-import { SEO_CONTENT as seo } from './data/caseStudies';
+import ErrorBoundary from './components/ErrorBoundary';
+import CookieBanner from './components/CookieBanner';
+import { trackPageView } from './lib/plugins';
+
+/** Page content, inside an error boundary that resets on every route change. */
+function Pages() {
+  const location = useLocation();
+  return (
+    <ErrorBoundary resetKey={location.pathname}>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/work" element={<WorkHub />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/work/:slug" element={<ProjectDetail />} />
+        {/* Pages written in /admin → Pages (/about, /services/brand-identity, …); /work/:slug ranks first */}
+        <Route path="/:pageSlug" element={<InfoPage />} />
+        <Route path="/:parent/:pageSlug" element={<InfoPage />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </ErrorBoundary>
+  );
+}
+
+/** Tells the pixels about each page change (the site never reloads between pages). */
+function PluginPageViews() {
+  const { pathname, search } = useLocation();
+  const last = useRef(pathname + search);
+  useEffect(() => {
+    const path = pathname + search;
+    if (path === last.current) return undefined;
+    last.current = path;
+    const t = setTimeout(trackPageView, 400); // after the new page has set its title
+    return () => clearTimeout(t);
+  }, [pathname, search]);
+  return null;
+}
 
 function HomePage() {
   const location = useLocation();
-  useSeo({ ...seo.home, image: seo.home.ogImage, path: '/' });
 
-  // Coming back from a case-study page via a nav link like "/#about" —
-  // scroll to that section once the home layout has mounted.
+  // Links like "/#about" (from another page) — scroll to that section once the home layout has mounted.
   useEffect(() => {
     if (!location.hash) return;
     const el = document.querySelector(location.hash);
     el?.scrollIntoView({ behavior: 'smooth' });
   }, [location.hash]);
 
-  return (
-    <>
-      <SceneDirector />
-      <Hero />
-
-      <div id="story-wrapper">
-        <IEIBlock />
-        <SMSBlock />
-        <FFWBlock />
-        <YBEBlock />
-      </div>
-
-      <Services />
-      <About />
-      <Portfolio />
-      <Clients />
-      <Contact />
-    </>
-  );
+  return <Home />;
 }
 
 export default function App() {
@@ -109,16 +118,12 @@ export default function App() {
       <Navbar />
 
       <main id="main-content">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/work/:slug" element={<ProjectDetail />} />
-          {/* Section pages opened by the home page's Read-more buttons (/about, /services, …) */}
-          <Route path="/:pageSlug" element={<InfoPage />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <Pages />
       </main>
 
       <Footer />
+      <CookieBanner />
+      <PluginPageViews />
     </BrowserRouter>
   );
 }

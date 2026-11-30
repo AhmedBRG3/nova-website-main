@@ -12,7 +12,7 @@ require __DIR__ . '/shared.php';
 define('ROOT', dirname(__DIR__));
 // Local dev keeps users/backups/logs outside public/ (see vite.config.js).
 define('DATA', getenv('NOVA_ADMIN_DATA') ?: __DIR__ . '/data');
-const CONTENT_FILES = ['home.json', 'pages.json', 'seo.json', 'work.json'];
+const CONTENT_FILES = ['home.json', 'logos.json', 'pages.json', 'plugins.json', 'seo.json', 'work.json'];
 const KEEP_BACKUPS = 40;
 
 @mkdir(DATA . '/backups', 0750, true);
@@ -51,29 +51,39 @@ function read_content(string $f): array {
     return json_decode((string)@file_get_contents(ROOT . "/content/$f"), true) ?: [];
 }
 
-/** Atomic write; the previous version is kept in DATA/backups first. */
-function write_content(string $f, array $data): void {
+/**
+ * Atomic write; the previous version is kept in DATA/backups first. $what says what this save
+ * changed (e.g. "Page “About” (/about) saved"); History shows it next to that backup.
+ */
+function write_content(string $f, array $data, string $what = ''): void {
     if (!in_array($f, CONTENT_FILES, true)) throw new InvalidArgumentException("Not a content file: $f");
     $path = ROOT . "/content/$f";
     if (is_file($path)) {
         $user = preg_replace('/[^a-z0-9]/i', '', current_user()) ?: 'system';
-        copy($path, DATA . '/backups/' . date('Ymd-His') . "__{$user}__$f");
+        // Names are to the second; a second save within the same second takes the next free one
+        // instead of overwriting the first backup.
+        $t = time();
+        while (glob(DATA . '/backups/' . date('Ymd-His', $t) . "__*__$f")) $t++;
+        $bk = DATA . '/backups/' . date('Ymd-His', $t) . "__{$user}__$f";
+        copy($path, $bk);
+        if ($what !== '') @file_put_contents("$bk.note", $what);
         $old = glob(DATA . "/backups/*__$f") ?: [];
         sort($old);
-        foreach (array_slice($old, 0, max(0, count($old) - KEEP_BACKUPS)) as $o) @unlink($o);
+        foreach (array_slice($old, 0, max(0, count($old) - KEEP_BACKUPS)) as $o) { @unlink($o); @unlink("$o.note"); }
     }
     $tmp = $path . '.tmp';
     file_put_contents($tmp, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n", LOCK_EX);
     rename($tmp, $path);
 }
 
-/** Backups newest first: [name, time, user, file]. */
+/** Backups newest first: [name, time, user, file, what]. "what" is the note kept with the backup ('' for older ones). */
 function list_backups(): array {
     $out = [];
     foreach (glob(DATA . '/backups/*.json') ?: [] as $p) {
         $n = basename($p);
         if (preg_match('/^(\d{8}-\d{6})__([a-z0-9]+)__([a-z]+\.json)$/i', $n, $m)) {
-            $out[] = ['name' => $n, 'time' => DateTime::createFromFormat('Ymd-His', $m[1]), 'user' => $m[2], 'file' => $m[3]];
+            $out[] = ['name' => $n, 'time' => DateTime::createFromFormat('Ymd-His', $m[1]), 'user' => $m[2], 'file' => $m[3],
+                      'what' => (string)@file_get_contents("$p.note")];
         }
     }
     usort($out, function ($a, $b) { return strcmp($b['name'], $a['name']); });
@@ -88,13 +98,54 @@ function photo_ids(): array {
     return $ids;
 }
 
+/** Photos uploaded in the admin (see photos.php), newest first. */
+function upload_ids(): array {
+    $files = glob(ROOT . '/uploads/up-*-420.jpg') ?: [];
+    usort($files, function ($a, $b) { return filemtime($b) <=> filemtime($a) ?: strcmp($b, $a); });
+    return array_values(array_filter(array_map(function ($f) { return preg_replace('/-420\.jpg$/', '', basename($f)); }, $files),
+        function ($id) { return nova_photo_dir($id) === 'uploads'; }));
+}
+
+/** Photos a page may use: uploads first, then the site's /work photos. (Case studies use photo_ids() only.) */
+function page_photo_ids(): array { return array_merge(upload_ids(), photo_ids()); }
+
+/** The smaller of upload_max_filesize and post_max_size, in bytes (what one upload may weigh). */
+function upload_limit_bytes(): int {
+    $toBytes = function ($v) {
+        $v = trim((string)$v); $n = (float)$v;
+        switch (strtolower(substr($v, -1))) { case 'g': $n *= 1024; // fall through
+            case 'm': $n *= 1024; // fall through
+            case 'k': $n *= 1024; }
+        return (int)$n;
+    };
+    $limits = array_filter([$toBytes(ini_get('upload_max_filesize')), $toBytes(ini_get('post_max_size'))]);
+    return $limits ? min($limits) : 2 * 1024 * 1024;
+}
+
 function case_slugs(): array { return array_column(read_content('work.json'), 'slug'); }
 
-// ---------- section pages ----------
+// ---------- pages ----------
 function load_pages(): array { return nova_load_pages(ROOT); }
-/** Slugs of section pages that are switched on (the only valid link targets). */
+/** Slugs of pages that are switched on (the only valid link targets). */
 function page_slugs(): array {
     return array_column(array_filter(load_pages(), function ($p) { return !empty($p['enabled']); }), 'slug');
+}
+
+// First URL segments that belong to the site itself, never to a page.
+const RESERVED_SLUGS = ['admin', 'content', 'defaults', 'work', 'contact', 'uploads', 'assets', 'ar', 'api', 'index', 'seo', 'sitemap', 'robots'];
+
+/** Null if $slug is a valid new page URL (e.g. "pricing" or "services/seo"), else the reason. */
+function page_slug_error(string $slug): ?string {
+    if (!preg_match('~^[a-z0-9-]{3,40}(/[a-z0-9-]{3,40})?$~', $slug)) {
+        return 'Page address: use 3–40 lowercase letters, numbers or dashes, optionally inside one folder (e.g. "pricing" or "services/seo").';
+    }
+    if (preg_match('~(^|/)-|-($|/)|--~', $slug)) return 'Page address: no dash at the start or end of a part, and no double dashes.';
+    if (in_array(explode('/', $slug)[0], RESERVED_SLUGS, true)) return 'Page address: "' . explode('/', $slug)[0] . '" is reserved by the site. Choose another.';
+    if (in_array($slug, array_column(load_pages(), 'slug'), true)) return "Page address: /$slug already exists.";
+    foreach (read_content('pages.json') as $p) {
+        if (($p['slug'] ?? '') === $slug && !empty($p['deleted'])) return "Page address: /$slug is a deleted page. Restore it from “Deleted pages” in Pages, or choose another address.";
+    }
+    return null;
 }
 
 // ---------- edit-conflict guard ----------
@@ -143,9 +194,11 @@ function page(string $body, bool $authed = false): void {
         ? e(current_user()) . ' <a href="/admin/">Home</a><a href="/admin/?view=history">History</a><a href="/admin/?logout=1">Log out</a>'
         : '';
     $csrf = $authed ? e(csrf()) : '';
-    // Field helpers. initFields(root) is re-run for blocks added later by the
-    // page editor (window.novaInitFields), so every field gets its counter and
-    // live link preview. Insert-link uses event delegation for the same reason.
+    // Field and upload helpers, loaded first in <body> because the editors'
+    // own scripts (inside $body) call them as soon as they run. initFields(root)
+    // is re-run for blocks added later by the page editor (window.novaInitFields),
+    // so every field gets its counter and live link preview. Insert-link uses
+    // event delegation for the same reason.
     $script = <<<'JS'
 (function(){
   var csrf=document.body.dataset.csrf;
@@ -162,6 +215,8 @@ function page(string $body, bool $authed = false): void {
   }
   function preview(ta){
     var prev=ta.nextElementSibling;if(!prev||!prev.classList.contains('rt-preview'))return;
+    // Nothing to preview without a link (the server would return nothing either).
+    if(ta.value.indexOf('](')<0){prev.innerHTML='';return;}
     var fd=new FormData();fd.append('action','preview');fd.append('csrf',csrf);fd.append('text',ta.value);
     fd.append('min','0');fd.append('max','100000');
     fetch('/admin/',{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){
@@ -179,6 +234,41 @@ function page(string $body, bool $authed = false): void {
     });
   }
   window.novaInitFields=function(root){initFields(root||document)};
+
+  // Uploads (photos and logos) for every editor: big photos are shrunk in the
+  // browser first so they fit the host's upload limit; the server re-checks
+  // everything. Resolves to the server's JSON reply ({error} on failure).
+  function shrink(file,o){return new Promise(function(res){
+    var url=URL.createObjectURL(file),img=new Image();
+    img.onload=function(){
+      var w=img.naturalWidth,h=img.naturalHeight,s=Math.min(1,o.max/Math.max(w,h));
+      URL.revokeObjectURL(url);
+      // Too small (the server explains the size rule) or fine as it is: send the original.
+      if(w<o.minW||h<o.minH||(o.keep&&s===1&&file.size<=o.maxBytes)){res(file);return;}
+      var c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
+      var x=c.getContext('2d');
+      if(o.type==='image/jpeg'){x.fillStyle='#0B0906';x.fillRect(0,0,c.width,c.height);}
+      x.drawImage(img,0,0,c.width,c.height);c.toBlob(function(b){res(b||file)},o.type,.9);
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);res(file)};img.src=url;
+  })}
+  function postJson(fd){
+    fd.append('csrf',csrf);
+    return fetch('/admin/?upload=1',{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){
+      return r.json().catch(function(){return{error:'Upload failed (server error '+r.status+'). The file may be too large for the server — try a smaller one.'}});
+    }).catch(function(){return{error:'Upload failed — check your connection and try again.'}});
+  }
+  window.novaPostJson=function(fields){var fd=new FormData();for(var k in fields)fd.append(k,fields[k]);return postJson(fd)};
+  window.novaUpload=function(file,opts){
+    var o=Object.assign({action:'upload_photo',field:'photo',kind:'',max:2400,minW:0,minH:0,type:'image/jpeg',keep:false,maxBytes:2097152},opts||{});
+    if(!/^image\/(jpeg|png|webp)$/.test(file.type))return Promise.resolve({error:'“'+file.name+'” isn\'t a JPG, PNG or WebP image.'});
+    return shrink(file,o).then(function(blob){
+      if(blob.size>o.maxBytes)return{error:'“'+file.name+'” is '+(blob.size/1048576).toFixed(1)+' MB even after resizing; the server accepts up to '+(o.maxBytes/1048576).toFixed(1)+' MB.'};
+      var fd=new FormData();fd.append('action',o.action);if(o.kind)fd.append('kind',o.kind);
+      fd.append(o.field,blob,o.type==='image/png'?'upload.png':'upload.jpg');
+      return postJson(fd);
+    });
+  };
   window.novaRefreshField=function(el){counter(el);preview(el)};
   document.addEventListener('click',function(ev){
     var btn=ev.target.closest('[data-insert-link]');if(!btn)return;
@@ -190,7 +280,9 @@ function page(string $body, bool $authed = false): void {
     text=text.replace(/[\[\]]/g,'');
     ta.setRangeText('['+text+']('+url+')',s,e,'end');ta.focus();ta.dispatchEvent(new Event('input'));
   });
-  initFields(document);
+  // This script sits at the top of <body> so editors can use the helpers above
+  // while the page is still loading; fields get set up once it has.
+  document.addEventListener('DOMContentLoaded',function(){initFields(document)});
 })();
 JS;
     echo <<<HTML
@@ -215,9 +307,15 @@ button,.btn{background:#0B0906;color:#fff;border:0;border-radius:6px;padding:10p
 .err{background:#fdecea;border:1px solid #f2b8b5;padding:10px;border-radius:6px;margin-bottom:12px}
 table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid #eee}
 .photo{display:grid;grid-template-columns:190px 1fr;gap:10px;margin-bottom:10px}
-.sticky-save{position:sticky;bottom:0;background:#fff;padding:12px 0;border-top:1px solid #eee}
-</style></head><body data-csrf="$csrf"><header><strong>NOVA Content Manager</strong><span>$nav</span></header><main>$body</main>
-<script>$script</script></body></html>
+.sticky-save{position:sticky;bottom:0;background:#fff;padding:12px 0;margin:0;border-top:1px solid #eee;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.btn-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+button,.btn{box-sizing:border-box;line-height:1.3}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.upload-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}.up-btn{margin:0;font-weight:400;display:inline-block}
+.up-btn:focus-within{outline:2px solid #1b1814;outline-offset:2px}[data-upload-status].bad,[data-block-status].bad{color:#b3261e}
+.block-btns{display:flex;gap:4px;flex:none}
+</style></head><body data-csrf="$csrf"><script>$script</script>
+<header><strong>NOVA Content Manager</strong><span>$nav</span></header><main>$body</main></body></html>
 HTML;
     exit;
 }

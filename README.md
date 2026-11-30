@@ -12,11 +12,55 @@ edited live on the server through a login-gated admin at **`/admin`**:
 
 | File | Edited in admin as | Used by |
 |------|--------------------|---------|
-| `content/home.json` | Home page text (hero H1, services, about, story blocks, clients, contact) | React + `seo.php` |
+| `content/home.json` | Site text: the Home page and the Work / Contact page copy (starts from `defaults/home.json`, the content brief's copy) | React + `seo.php` |
 | `content/seo.json`  | Home page SEO (title, meta description, share image) | `seo.php` |
 | `content/work.json` | Case studies (summary, SEO title/description, photo alt text) | React + `seo.php` + `sitemap.php` |
-| `content/pages.json` | Section pages: the full pages behind the home page's buttons (`/about`, `/services`, `/philosophy`, `/how-we-think`, `/brand-reach`) | React + `seo.php` + `sitemap.php` |
+| `content/pages.json` | Pages: section pages behind the home page's buttons (`/about`, …), the service pages from the content brief (`/services/brand-identity`, …) and pages added in the admin | React + `seo.php` + `sitemap.php` |
+| `content/logos.json` | Client logos (the "Trusted by leading brands" strip) | React + `seo.php` |
+| `content/plugins.json` | Plugins & tracking (pixel IDs, cookie-bar text, verification tags, custom code) | React (`src/lib/plugins.js`) + `seo.php` |
 
+- **Layout = the content brief (PDF):** Home (hero, logo strip under the hero (from the minimum set in Site text; the brief suggests 5), four services, 3 case studies,
+  Why NOVA, Full Package block, sectors, how we work, call to action, FAQs), `/work` (filters by type of work and
+  sector), `/contact` (the 9-field enquiry form + consent, sent by `contact.php`), case studies in the brief's
+  template, and the brief's menu: Strategy · Branding · Digital · Events & Exhibitions · Full Package · Work · About ·
+  [Talk to us]. Each call-to-action block has one primary button; "WhatsApp us" and "Book a call" (only once a
+  booking page is set in Site text) are text links. Cards link only to pages that are live. The Pre-publication
+  Register's fallback wording is used until the owner confirms each claim. *Admin → Pages → Use the PDF version*
+  (admin only) puts the brief's text back on its 9 pages and makes them live. Arabic (`/ar/`) is the next step.
+- **Pages (Admin → Pages):** the media buyer can **add pages** (address with one optional folder, e.g.
+  `services/seo`), and every page has a **hero** (the home page's animated 3D scene, headline, text, one
+  button), a **menu setting** (top-menu tab, footer link or none; max 4 extra top tabs),
+  **related pages**, and content blocks: heading, subheading, paragraph, bullet list, numbered steps, FAQ
+  (adds FAQPage JSON-LD), button, photo. Each heading starts a full-width band; band colours rotate
+  (ember, deep, plain, glow) and the layout follows the content: bullet lists → coloured cards, steps →
+  numbered timeline, 2+ subheadings → feature cards, FAQs → answer cards, runs of short sections → bento
+  tiles, otherwise a sticky heading beside the text. Headings get the home page's italic shimmer word, and
+  pages end with a "Have a brief in mind?" band and related-page cards (`src/components/InfoPage.jsx`). Built-in pages have **Load starter text** to bring back the shipped copy
+  without saving. Only admins can delete, and only pages added in the admin.
+- **Photo uploads** (Photo blocks, case studies): JPG/PNG/WebP, at least 800×450 px. The browser shrinks it to ≤2400 px first (fits the
+  host's upload limit); `admin/photos.php` checks it's a real image, fixes phone rotation and re-encodes it with
+  PHP GD into `uploads/up-<id>-{420,800,1400,2000}.jpg/.webp`. The original file is never stored (no GPS/camera
+  data, nothing executable), and `uploads/.htaccess` serves only those generated files. Admins can delete
+  uploads that no page or case study uses. Uploaded case-study photos store their sizes in `work.json` and
+  appear first in the home page's "Our Work" grid. Needs the PHP **gd** extension (on by default in cPanel; else
+  *Select PHP Version → Extensions → gd*).
+- **Client logos (Admin → Client logos):** upload several at once (PNG/WebP with transparency, or a logo on a
+  plain background such as white JPG — the background is removed), name them (alt text), reorder, remove, Save.
+  Stored as `uploads/logo-<id>.png/.webp` (≤480×160, trimmed). They replace the client names in the home page
+  strip (`src/components/Clients.jsx`), drawn in one light tone to suit the dark design; with no logos the names
+  show. **Every page also has its own logo strip** (*Client logos on this page* in the page editor, under the
+  hero): its own logos, title and place (under the hero or before the closing call to action), stored with the
+  page in `pages.json` and rendered by `src/components/LogoMarquee.jsx`. No logos = no strip. Logo files that
+  neither the home list nor any page uses are deleted after a day.
+- **Plugins & tracking (Admin → Plugins & tracking):** IDs for Google Tag Manager, GA4, Google Ads, Meta Pixel,
+  TikTok, Snapchat, LinkedIn Insight and Microsoft Clarity (a whole pasted snippet works too; the ID is picked
+  out). Nothing that tracks loads until the visitor presses **Accept** in the cookie bar
+  (`src/components/CookieBanner.jsx`, choice kept 180 days, *Cookie settings* in the footer reopens it).
+  Page changes are sent to Meta/TikTok/Snapchat and as a `nova_page_view` event to GTM. Site-verification
+  `<meta>` tags (Meta domain verification, Search Console…) are written into every page's `<head>` by
+  `seo.php`. **Custom code** (head / end of body) is admin-only and, unless unticked, also waits for consent.
+  The 9 pages from the EN content brief (About, Full Package, the 4 service pillars, 3 event sub-pages) ship as
+  hidden drafts in `public/defaults/pages.json`, production notes removed.
 - **Section pages ("Read more"):** each page is off by default. While off it is a draft: no button on the home page, no URL (404),
   not in the sitemap. The media buyer writes it in *Admin → Section pages* (headings, paragraphs, bullet lists, links), then ticks
   *Page is live*. Once About or Services is live, the menu's original *About* / *Services* tab (navbar, mobile menu and
@@ -27,14 +71,14 @@ edited live on the server through a login-gated admin at **`/admin`**:
   the save is refused instead of overwriting their work.
 
 - **Links in text:** rich fields accept `[visible text](url)`. The admin has an *Insert link*
-  button and a live preview. Allowed: `https://…`, `mailto:…`, `tel:…`, `/work/<slug>`, `/#about`,
-  `/#services`, `/#portfolio`, `/#clients`, `/#contact`. Internal links are checked against real pages.
+  button and a live preview. Allowed: `https://…`, `mailto:…`, `tel:…`, `/work/<slug>`, live pages (`/about`,
+  `/services/brand-identity`), `/#about`, `/#services`, `/#portfolio`, `/#clients`, `/#contact`. Internal links are checked against real pages.
   Grammar: `public/admin/richtext.php` (PHP) and `src/lib/richText.js` (JS), kept in sync by `npm run test:content`.
 - **SEO router:** `.htaccess` sends every page URL through `seo.php`, which returns `index.html`
   with that page's title, description, canonical, social tags, JSON-LD and a crawlable text copy
   (hidden from JS visitors). Unknown URLs return a real 404. `sitemap.xml` is generated live.
-- **Roles:** `admin` can do everything. `mediabuyer` edits text/SEO/alt text and adds case studies,
-  but can't change URLs (slugs) or delete.
+- **Roles:** `admin` can do everything. `mediabuyer` edits text/SEO/alt text, adds case studies, pages,
+  photos, logos and pixel IDs, but can't change URLs (slugs), delete, or add custom code.
 - **Safety:** every save keeps the previous version. *Admin → History → Restore* undoes any change.
   Changes are logged in `admin/data/audit.log`.
 
@@ -50,12 +94,30 @@ npm run dev            # site + real PHP admin at http://localhost:5173/admin/
 `.dev/admin-data/` and never shipped. **Saving in the local admin edits `public/content/*.json`,**
 so revert those files if you don't want to keep test edits.
 
+### Open it from other devices (phone, another computer)
+
+```bash
+npm run dev:lan        # like npm run dev, but also on this computer's network address
+```
+
+It prints the addresses to use, e.g. `http://192.168.1.186:5173/` and `…/admin/` — open them from any
+device on the same Wi-Fi (allow incoming connections if macOS asks). `npm run preview:apache` is always
+reachable the same way on port 8090 (private addresses are exempt from the HTTPS redirect in
+`.htaccess`; the live domain still forces HTTPS). Plain `npm run dev` stays on this computer only.
+
+- **VS Code → Ports → Forward a Port (5173):** works too (`*.devtunnels.ms` is allowed in `vite.config.js`;
+  add other host names with `NOVA_ALLOWED_HOSTS=name.example.com`).
+- **Router port forwarding (reach it from the internet):** forward an outside port to this computer's
+  address and port 8090 (the Apache preview), not 5173 — the Vite dev server isn't built to face the
+  internet. Give the computer a fixed address in the router (DHCP reservation) so the rule keeps working.
+  Anyone with the address can then reach `/admin/`, so use strong logins.
+
 ### Preview exactly like GoDaddy (Apache + .htaccess)
 
 ```bash
 npm run build
 npm run preview:apache     # Docker php:8.2-apache → http://localhost:8090
-npm run test:admin         # 40 end-to-end checks (redirects, 404s, admin, links, restore…)
+npm run test:admin         # 183 end-to-end checks (redirects, 404s, admin, links, pages, uploads, logos, plugins, restore…)
 npm run preview:apache -- stop
 ```
 
@@ -69,7 +131,7 @@ npm run preview:apache -- stop
 3. `npm run package` builds the site and creates two zips in `deploy/`:
    - `first-install.zip` (**first upload only**) includes `content/`.
    - `site-update.zip` (**every later redeploy**) has no `content/` and no logins, so the media
-     buyer's live edits are never overwritten.
+     buyer's live edits, uploaded photos and logos are never overwritten.
 4. cPanel → File Manager → `public_html` → Upload the zip → Extract. Then upload
    `public/admin/data/users.php` to `public_html/admin/data/` (first time, or when passwords change).
 5. If the SSL certificate isn't active yet, delete the 3 "Force HTTPS" lines in `.htaccess`.

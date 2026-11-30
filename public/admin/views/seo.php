@@ -12,7 +12,7 @@ function save_seo(array $in): array {
     if (len($wd) > 160) $errors[] = 'Default work description: max 160 characters.';
     if ($v = version_error('seo.json', $in['base_version'] ?? null)) $errors[] = $v;
     if (!$errors) {
-        write_content('seo.json', ['home' => ['title' => $t, 'description' => $d, 'ogImage' => $img], 'workDefaultDescription' => $wd]);
+        write_content('seo.json', ['home' => ['title' => $t, 'description' => $d, 'ogImage' => $img], 'workDefaultDescription' => $wd], 'Home page SEO saved');
         audit('saved home SEO');
     }
     return $errors;

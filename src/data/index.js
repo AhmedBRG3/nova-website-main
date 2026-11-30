@@ -8,11 +8,14 @@
 //  rendered through <RichText />.
 // ─────────────────────────────────────────
 
+// Fixed menu tabs. They sit among the page tabs by `order` (lower first), so the
+// menu reads About (10) · Services (20) · Work (30) · Full Package (40) · [Talk to us];
+// page tabs set their own order in /admin → Pages (keep in sync with MENU_FIXED in
+// admin/views/pages.php and seo.php). `anchor`: the tab opens the page with that
+// sectionAnchor while it is live (/about), otherwise that section of the home page (/#about).
 export const NAV_LINKS = [
-  { label: 'About',     href: '#about'     },
-  { label: 'Services',  href: '#services'  },
-  { label: 'Portfolio', href: '#portfolio' },
-  { label: 'Contact',   href: '#contact'   },
+  { label: 'About', anchor: 'about', order: 10 },
+  { label: 'Work',  to: '/work', order: 30 },
 ];
 
 export let IEI_CARDS = [

@@ -7,9 +7,26 @@
 //  for <Hero />, extracted here so any section
 //  can mount the same scene on its own canvas.
 // ─────────────────────────────────────────
+const NOOP = { setRunning: () => {}, cleanup: () => {} };
+
+/**
+ * Never throws: if WebGL is missing or fails to start, the section just keeps
+ * its CSS background instead of taking the whole React app down.
+ * Note: cleanup must not call renderer.forceContextLoss() — React StrictMode
+ * re-mounts on the same <canvas>, and a lost context makes three.js throw.
+ */
 export default function initIcosahedronScene(canvas) {
+  try {
+    return createScene(canvas);
+  } catch (err) {
+    console.warn('3D background unavailable:', err);
+    return NOOP;
+  }
+}
+
+function createScene(canvas) {
   const THREE = window.THREE;
-  if (!THREE) return { setRunning: () => {}, cleanup: () => {} };
+  if (!THREE || !canvas) return NOOP;
 
   const isMobile = window.matchMedia('(max-width:768px)').matches;
   const getSize = () => ({

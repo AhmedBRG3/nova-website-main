@@ -2,11 +2,17 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const PHP_PORT = 8081;
 const root = fileURLToPath(new URL('.', import.meta.url));
 const devData = `${root}.dev/admin-data`;
+
+/** This computer's addresses on the local network (Wi-Fi / Ethernet), e.g. 192.168.1.186. */
+export function lanAddresses() {
+  return Object.values(networkInterfaces()).flat().filter((a) => a && a.family === 'IPv4' && !a.internal).map((a) => a.address);
+}
 
 // Vite doesn't run PHP. During `npm run dev` this starts PHP's built-in
 // server on public/ and proxies the PHP endpoints to it, so /admin, the
@@ -34,7 +40,12 @@ function phpDevServer() {
       });
       server.httpServer?.once('close', () => php?.kill());
       process.once('exit', () => php?.kill());
-      server.config.logger.info(`  ➜  Admin:   http://localhost:${server.config.server.port}/admin/  (PHP on :${PHP_PORT})`);
+      const port = server.config.server.port;
+      server.config.logger.info(`  ➜  Admin:   http://localhost:${port}/admin/  (PHP on :${PHP_PORT})`);
+      // `npm run dev:lan` (vite --host): also show the addresses other devices on the network use.
+      if (server.config.server.host) {
+        for (const ip of lanAddresses()) server.config.logger.info(`  ➜  Admin on your network: http://${ip}:${port}/admin/`);
+      }
     },
   };
 }
@@ -44,6 +55,10 @@ export default defineConfig({
   server: {
     port: Number(process.env.PORT) || 5173,
     strictPort: false,
+    // Network addresses (192.168.x.x …) are always allowed. Also allow this Mac's
+    // Bonjour name (name.local) and VS Code's forwarded-port addresses (*.devtunnels.ms);
+    // add more with NOVA_ALLOWED_HOSTS=example.com,other.org.
+    allowedHosts: ['.local', '.devtunnels.ms', ...(process.env.NOVA_ALLOWED_HOSTS || '').split(',').map((h) => h.trim()).filter(Boolean)],
     proxy: {
       '/admin': `http://127.0.0.1:${PHP_PORT}`,
       '/contact.php': `http://127.0.0.1:${PHP_PORT}`,

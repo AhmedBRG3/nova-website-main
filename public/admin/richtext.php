@@ -5,7 +5,7 @@
 //
 //      [visible text](url)
 //
-//  Allowed urls: https://… http://… mailto:… tel:… / /work/<slug> /<page> #anchor /#anchor
+//  Allowed urls: https://… http://… mailto:… tel:… / /work /contact /work/<slug> /<page> #anchor /#anchor
 //  The JS twin is src/lib/richText.js; tests/rich-text-cases.json
 //  is run against both (npm run test:content) so they never drift.
 // ─────────────────────────────────────────
@@ -20,7 +20,8 @@ function rt_kind(string $href): string {
     if (preg_match('~^https?://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:[0-9]{1,5})?([/?#][A-Za-z0-9\-._\x7E:/?#\[\]@!$&\'*+,;=%]*)?$~', $href)) return 'external';
     if (preg_match('~^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$~', $href)) return 'mailto';
     if (preg_match('~^tel:\+?[0-9][0-9.-]{4,20}$~', $href)) return 'tel';
-    if (preg_match('~^(/((work/)?[a-z0-9-]+)?(#[a-z0-9-]+)?|#[a-z0-9-]+)$~', $href)) return 'internal';
+    // /page, /folder/page (incl. /work/<case>), /#section, #section
+    if (preg_match('~^(/(([a-z0-9-]+/)?[a-z0-9-]+)?(#[a-z0-9-]+)?|#[a-z0-9-]+)$~', $href)) return 'internal';
     return 'invalid';
 }
 
@@ -97,12 +98,15 @@ function rt_validate(string $s, string $label, int $min, int $max, array $slugs,
             if ($path === false || $path === '') $path = '/';
             if ($path === '/' && $hash !== '' && !in_array($hash, RT_ANCHORS, true)) {
                 $errors[] = "$label: \"#$hash\" is not a section on the home page. Use one of: #" . implode(', #', RT_ANCHORS) . '.';
+            } elseif ($path === '/work' || $path === '/contact') {
+                // The Work and Contact pages always exist.
+                if ($hash !== '') $errors[] = "$label: links to a page can't include a #section (\"{$l['href']}\").";
             } elseif (strncmp($path, '/work/', 6) === 0) {
                 if (!in_array(substr($path, 6), $slugs, true)) $errors[] = "$label: \"{$l['href']}\" doesn't match any case study.";
             } elseif ($path !== '/') {
                 $page = substr($path, 1);
                 if ($hash !== '') $errors[] = "$label: links to a page can't include a #section (\"{$l['href']}\").";
-                elseif (!in_array($page, $pageSlugs, true)) $errors[] = "$label: \"/$page\" is not a live page on this site. Section pages must be switched on before you can link to them.";
+                elseif (!in_array($page, $pageSlugs, true)) $errors[] = "$label: \"/$page\" is not a live page on this site. Pages must be switched on before you can link to them.";
             }
         }
     }

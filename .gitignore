@@ -12,5 +12,7 @@ public/admin/data/users.php
 public/admin/data/backups
 public/admin/data/audit.log
 public/admin/data/fail-*
+public/uploads/up-*
 .dev/
 deploy/
+public/uploads/logo-*

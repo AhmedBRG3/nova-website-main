@@ -1,0 +1,1309 @@
+[
+    {
+        "slug": "about",
+        "section": "About",
+        "sectionAnchor": "about",
+        "enabled": true,
+        "eyebrow": "About NOVA",
+        "title": "A marketing company that plans it, brands it and builds it.",
+        "readMoreLabel": "More about NOVA",
+        "seoTitle": "About NOVA | Full-Service Marketing Company, Cairo",
+        "seoDescription": "NOVA is a Cairo marketing company offering strategy, branding, digital and live experiences, with its own production facility. Part of the CAPI group.",
+        "blocks": [
+            {
+                "type": "h2",
+                "text": "Why we grew"
+            },
+            {
+                "type": "p",
+                "text": "We saw that brands needed more than the event: the strategy behind it, the brand it carries and the digital campaign around it, all working together. That is far easier when one team handles it."
+            },
+            {
+                "type": "p",
+                "text": "So we built that team. NOVA now brings strategy, brand design, digital marketing and live experiences together, backed by the production and on-ground skills we've used for years."
+            },
+            {
+                "type": "h2",
+                "text": "What makes us different"
+            },
+            {
+                "type": "h3",
+                "text": "We know how to execute."
+            },
+            {
+                "type": "p",
+                "text": "Years of building stands and running events taught us that a plan only matters if it can be delivered on time, on budget and in the real world. We bring that discipline to every service."
+            },
+            {
+                "type": "h3",
+                "text": "One team, one point of accountability."
+            },
+            {
+                "type": "p",
+                "text": "You don't manage five suppliers. You work with one team that owns the result."
+            },
+            {
+                "type": "h3",
+                "text": "Leadership close to every client."
+            },
+            {
+                "type": "p",
+                "text": "NOVA's leadership stays close to every client, so you get fast decisions from people who can make them."
+            },
+            {
+                "type": "h3",
+                "text": "Straight talk."
+            },
+            {
+                "type": "p",
+                "text": "We tell you what's realistic, what it costs and what we need from you, early."
+            },
+            {
+                "type": "h2",
+                "text": "The team"
+            },
+            {
+                "type": "p",
+                "text": "Strategy and consultancy, creative and brand design, digital marketing, account management and business development, production and fabrication, and on-ground activation."
+            },
+            {
+                "type": "h2",
+                "text": "Our production facility"
+            },
+            {
+                "type": "p",
+                "text": "In our facility in Nasr City we make stands, booths, counters, display units and custom installations, and check them before they leave for the venue. It's what lets NOVA turn a brand idea into something people can walk into."
+            },
+            {
+                "type": "h2",
+                "text": "Who we work with"
+            },
+            {
+                "type": "p",
+                "text": "Healthcare and pharmaceutical companies, consumer and retail brands, corporate and government organisations, and education groups in Egypt and Saudi Arabia."
+            },
+            {
+                "type": "h2",
+                "text": "Part of the CAPI group"
+            },
+            {
+                "type": "p",
+                "text": "NOVA is part of the CAPI group."
+            },
+            {
+                "type": "h2",
+                "text": "Join us"
+            },
+            {
+                "type": "p",
+                "text": "We're growing across strategy, branding, digital and live experiences. Open roles are posted on our [LinkedIn page](https://www.linkedin.com/company/novaadv/). If the role asks for a portfolio, show us how you think, not just what you've made."
+            },
+            {
+                "type": "cta",
+                "label": "Talk to our team",
+                "link": "/contact"
+            },
+            {
+                "type": "cta",
+                "label": "See open roles",
+                "link": "https://www.linkedin.com/company/novaadv/"
+            }
+        ],
+        "hero": {
+            "sub": "NOVA is a full-service marketing company based in Cairo and part of the CAPI group. We started by building brand experiences: events, activations and exhibition stands, made in our own production facility. Today we also help brands with marketing strategy and consultancy, brand identity and design, and digital marketing.",
+            "ctaLabel": "",
+            "ctaLink": ""
+        },
+        "related": [
+            "brand-reach",
+            "full-marketing-package",
+            "services/experiences"
+        ],
+        "logos": [],
+        "logoTitle": "",
+        "logoPlace": "top"
+    },
+    {
+        "slug": "services",
+        "section": "Services",
+        "sectionAnchor": "services",
+        "enabled": true,
+        "eyebrow": "What We Do",
+        "title": "Four services. One team that knows your brand.",
+        "readMoreLabel": "Explore all our services",
+        "seoTitle": "Marketing Services in Cairo | Strategy, Branding, Digital | NOVA",
+        "seoDescription": "Marketing strategy, brand identity, digital marketing, and events, activations and exhibition stands from one team in Cairo. Use one service or all of them.",
+        "hero": {
+            "sub": "Marketing strategy, brand identity, digital marketing, and events, activations and exhibitions. Use one service or all of them.",
+            "ctaLabel": "Talk to our team",
+            "ctaLink": "/contact"
+        },
+        "related": [
+            "about",
+            "full-marketing-package"
+        ],
+        "blocks": [
+            {
+                "type": "h2",
+                "text": "Our services"
+            },
+            {
+                "type": "list",
+                "items": [
+                    "[Marketing Strategy & Consultancy](/services/marketing-strategy): Market and audience insight, how you stand out, marketing plans, PR and media planning. A clear direction before money is spent.",
+                    "[Brand Identity & Design](/services/brand-identity): Logos, visual identities, brand guidelines and the materials that carry them. A brand people recognise and remember.",
+                    "[Digital Marketing](/services/digital-marketing): Social media, paid campaigns, content, SEO and websites. Your brand where your customers spend their time.",
+                    "[Events, Activations & Exhibitions](/services/experiences): Brand activations, events, conferences and exhibition stands, built in our own facility. Your brand, in person."
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "Need all of it?"
+            },
+            {
+                "type": "p",
+                "text": "Our [Full Marketing Package](/full-marketing-package) brings the services you need into one plan, with one team and one point of contact."
+            },
+            {
+                "type": "h2",
+                "text": "One service or all of them"
+            },
+            {
+                "type": "p",
+                "text": "Start with a logo, a campaign or a stand. Add more when you're ready."
+            },
+            {
+                "type": "h2",
+                "text": "How we work"
+            },
+            {
+                "type": "steps",
+                "items": [
+                    "Discover: Your business, your audience, your goals and what's already in place.",
+                    "Plan: One recommendation: the services you need, the order to do them in, and how we'll measure success.",
+                    "Create: Strategy, identity, content, campaigns and experiences, shared with you for approval at every stage.",
+                    "Deliver: Online, on site or both, run by the same team.",
+                    "Review: What worked against your goals, and what we'd do next."
+                ]
+            }
+        ],
+        "logos": [],
+        "logoTitle": "",
+        "logoPlace": "top",
+        "menu": {
+            "place": "top",
+            "label": "Services",
+            "order": 20
+        }
+    },
+    {
+        "slug": "philosophy",
+        "section": "Our Philosophy",
+        "sectionAnchor": "philosophy",
+        "enabled": true,
+        "eyebrow": "Our Philosophy",
+        "title": "Imagination. Energy. Impact.",
+        "readMoreLabel": "Our philosophy in full",
+        "seoTitle": "Our Philosophy: Imagination, Energy, Impact | NOVA",
+        "seoDescription": "We transform briefs into brand moments that move people. Imagination, energy and impact — the three ideas behind every NOVA project.",
+        "blocks": [
+            {
+                "type": "p",
+                "text": "We transform briefs into brand moments that move people — literally and emotionally. Every project begins with vision and ends with results."
+            },
+            {
+                "type": "h2",
+                "text": "Imagination"
+            },
+            {
+                "type": "p",
+                "text": "Every campaign starts with a question no one has asked yet. We dream before we plan."
+            },
+            {
+                "type": "h2",
+                "text": "Energy"
+            },
+            {
+                "type": "p",
+                "text": "A full in-house team and factory, and a relentless drive to build what others can't."
+            },
+            {
+                "type": "h2",
+                "text": "Impact"
+            },
+            {
+                "type": "p",
+                "text": "Brands don't just reach people — they move them."
+            }
+        ],
+        "hero": {
+            "sub": "",
+            "ctaLabel": "",
+            "ctaLink": ""
+        },
+        "logos": [],
+        "logoTitle": "",
+        "logoPlace": "top",
+        "menu": {
+            "place": "none",
+            "label": "",
+            "order": 50
+        },
+        "related": []
+    },
+    {
+        "slug": "how-we-think",
+        "section": "How We Think",
+        "sectionAnchor": "how-we-think",
+        "enabled": true,
+        "eyebrow": "How We Think",
+        "title": "Strategy Meets Story",
+        "readMoreLabel": "How we work, step by step",
+        "seoTitle": "How We Work: From Brief to Live Activation | NOVA",
+        "seoDescription": "NOVA's four-step process: brief and discovery, creative strategy, experience design, then live execution and measuring what moved people.",
+        "blocks": [
+            {
+                "type": "p",
+                "text": "Every campaign we build begins with a single question: what feeling do you want people to carry home?"
+            },
+            {
+                "type": "h2",
+                "text": "01 — Brief & Discovery"
+            },
+            {
+                "type": "p",
+                "text": "We listen harder than anyone else in the room. Goals, audience, tension — we map it all before a single concept is drawn."
+            },
+            {
+                "type": "h2",
+                "text": "02 — Creative Strategy"
+            },
+            {
+                "type": "p",
+                "text": "Data meets intuition. We find the insight that makes your brand impossible to ignore — then build the story around it."
+            },
+            {
+                "type": "h2",
+                "text": "03 — Experience Design"
+            },
+            {
+                "type": "p",
+                "text": "From a napkin sketch to a full activation floor — every detail is designed to make people feel something real."
+            },
+            {
+                "type": "h2",
+                "text": "04 — Live & Measure"
+            },
+            {
+                "type": "p",
+                "text": "We execute flawlessly, then track what moved — because a great story is only great if people remember it tomorrow."
+            }
+        ],
+        "hero": {
+            "image": "",
+            "widths": [],
+            "sub": "",
+            "ctaLabel": "",
+            "ctaLink": ""
+        },
+        "related": [
+            "services/digital-marketing"
+        ]
+    },
+    {
+        "slug": "brand-reach",
+        "section": "Brand Reach",
+        "sectionAnchor": "brand-reach",
+        "enabled": true,
+        "eyebrow": "Brand Reach",
+        "title": "Your Brand, Everywhere at Once",
+        "readMoreLabel": "Where we can place your brand",
+        "seoTitle": "Brand Reach: Roadshows, Retail & In-Store Activations | NOVA",
+        "seoDescription": "Roadshows, retail activations, toll stations and in-store demos — NOVA places your brand exactly where people are, across Egypt.",
+        "blocks": [
+            {
+                "type": "p",
+                "text": "Roadshows, retail activations, toll stations, in-store demos — we place your brand exactly where people are."
+            },
+            {
+                "type": "h2",
+                "text": "Roadshows"
+            },
+            {
+                "type": "p",
+                "text": "Branded vehicles that travel city to city — turning every street into a stage for your campaign."
+            },
+            {
+                "type": "h2",
+                "text": "Retail Activations"
+            },
+            {
+                "type": "p",
+                "text": "Pop-up activations inside malls and retail parks that pull shoppers in and turn browsers into brand fans."
+            },
+            {
+                "type": "h2",
+                "text": "Toll Stations"
+            },
+            {
+                "type": "p",
+                "text": "Captive audiences at every gate — branded gantries, booth wraps and sampling while they wait."
+            },
+            {
+                "type": "h2",
+                "text": "In-Store Demos"
+            },
+            {
+                "type": "p",
+                "text": "Live demos inside stores — trained brand ambassadors who turn shelf browsers into buyers on the spot."
+            }
+        ],
+        "hero": {
+            "image": "",
+            "widths": [],
+            "sub": "",
+            "ctaLabel": "",
+            "ctaLink": ""
+        },
+        "related": []
+    },
+    {
+        "slug": "full-marketing-package",
+        "enabled": true,
+        "eyebrow": "Full Marketing Package",
+        "title": "One plan. One team. One contract.",
+        "seoTitle": "Full Marketing Package | Strategy to Execution | NOVA",
+        "seoDescription": "One plan, one team, one contract. NOVA builds a marketing package around your goals: strategy, branding, digital and live experiences, as you need them.",
+        "hero": {
+            "sub": "Most companies hire one agency for the logo, another for social media and another for events, then spend their time keeping them aligned. The Full Marketing Package gives you all of it from NOVA, built around your goals and run by one team.",
+            "ctaLabel": "Talk to our team",
+            "ctaLink": "/#contact"
+        },
+        "blocks": [
+            {
+                "type": "h2",
+                "text": "Who it's for"
+            },
+            {
+                "type": "list",
+                "items": [
+                    "Companies launching a new brand or product that need strategy, identity, digital presence and a launch moment, all at once",
+                    "Growing businesses without a full marketing team that want one partner to plan and deliver their marketing",
+                    "Brands entering a new market, in Egypt or in Saudi Arabia, that need a clear plan and the means to carry it out",
+                    "Companies tired of managing several agencies that want one point of accountability"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "What it can include"
+            },
+            {
+                "type": "p",
+                "text": "There are no fixed bundles. Your package includes only what your business needs, chosen from:"
+            },
+            {
+                "type": "list",
+                "items": [
+                    "Strategy & Consultancy: Market and audience research, positioning, annual marketing plan, campaign strategy, PR, media planning",
+                    "Brand Identity & Design: Logo, visual identity, brand guidelines, brand voice, packaging and collateral",
+                    "Digital Marketing: Social media management, paid campaigns, content production, SEO, website, reporting",
+                    "Events, Activations & Exhibitions: Launch events, activations, roadshows, exhibition stands built in our own facility"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "How your package is built"
+            },
+            {
+                "type": "steps",
+                "items": [
+                    "Conversation: Our business development team learns about your business, your goals, your timeline and your budget.",
+                    "Discovery: We look at your market, competitors and current marketing to find what will make the biggest difference.",
+                    "Proposal: You get one plan with the services, the sequence, the timeline, the deliverables and one budget. NOVA's leadership reviews every package before it reaches you.",
+                    "Delivery: One team delivers it, led by one account lead.",
+                    "Review: Regular reports and planning sessions keep the work tied to your goals, and the package adjusts as your business does."
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "What you get"
+            },
+            {
+                "type": "list",
+                "items": [
+                    "One plan that connects every activity to the same goal",
+                    "One account lead who knows your brand across every service",
+                    "One contract and one invoice",
+                    "One report showing what's working across channels",
+                    "Leadership involvement: NOVA's leadership reviews every package and stays involved"
+                ]
+            },
+            {
+                "type": "p",
+                "text": "Already working with NOVA on events? Ask us how strategy, branding or digital marketing could build on what we already do together."
+            },
+            {
+                "type": "h2",
+                "text": "How clients might combine services"
+            },
+            {
+                "type": "p",
+                "text": "These are examples only. Every package is built for the client."
+            },
+            {
+                "type": "list",
+                "items": [
+                    "Brand launch: positioning, logo and identity, website, social launch campaign, launch event",
+                    "Year of marketing: annual plan, monthly social and paid campaigns, two activations, an exhibition stand",
+                    "Rebrand: brand audit, identity refresh, roll-out across digital and print, a relaunch moment"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "FAQs"
+            },
+            {
+                "type": "faq",
+                "q": "How much does a Full Marketing Package cost?",
+                "a": "It depends on the services, scale and timeline. You'll get one clear budget in your proposal before anything starts."
+            },
+            {
+                "type": "faq",
+                "q": "Can I start with one service and add more later?",
+                "a": "Yes. A package can start with a single project and grow."
+            },
+            {
+                "type": "faq",
+                "q": "Is there a minimum contract length?",
+                "a": "We offer both project-based and ongoing work. The terms for your package are set out in your proposal."
+            },
+            {
+                "type": "faq",
+                "q": "Who will I work with?",
+                "a": "One account lead, supported by specialists in strategy, design, digital and production. NOVA's leadership stays involved."
+            }
+        ],
+        "related": [
+            "services/marketing-strategy",
+            "services/brand-identity",
+            "services/digital-marketing",
+            "services/experiences"
+        ],
+        "menu": {
+            "place": "top",
+            "label": "Full Package",
+            "order": 40
+        },
+        "logos": [],
+        "logoTitle": "",
+        "logoPlace": "top"
+    },
+    {
+        "slug": "services/marketing-strategy",
+        "enabled": true,
+        "eyebrow": "Marketing Strategy & Consultancy",
+        "title": "A clear marketing direction, and a team that can carry it out.",
+        "seoTitle": "Marketing Strategy & Consultancy in Egypt | NOVA",
+        "seoDescription": "Marketing plans, positioning, research, PR and media planning from a team that also executes. Get a clear direction before your budget is spent.",
+        "hero": {
+            "sub": "Before you spend on ads, events or a new logo, you need to know who you're talking to, what you want them to think and what will move them. NOVA helps you answer those questions, then turns the answers into a plan your business can act on.",
+            "ctaLabel": "Talk to our team",
+            "ctaLink": "/#contact"
+        },
+        "blocks": [
+            {
+                "type": "h2",
+                "text": "What we help with"
+            },
+            {
+                "type": "list",
+                "items": [
+                    "Marketing audit: where your marketing stands today, what's working and where money is being wasted",
+                    "Market and audience research: who your customers are, what they need and how they choose",
+                    "Positioning and value proposition: what makes you different, said in a way customers understand",
+                    "Marketing plan and budget: the year ahead, by goal, channel, month and budget",
+                    "Campaign and go-to-market strategy: for a launch, a new market or a new season",
+                    "PR and communications: your key messages, press materials and communications plan",
+                    "Media planning: where to reach your audience, when, and how much to spend",
+                    "Ongoing consultancy: regular advisory sessions for business owners and marketing teams, in a format agreed with you"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "What you receive"
+            },
+            {
+                "type": "p",
+                "text": "Depending on the scope:"
+            },
+            {
+                "type": "list",
+                "items": [
+                    "A clear strategy document, written in plain language",
+                    "A marketing plan with priorities, timeline and budget split",
+                    "A KPI framework, so you know what success looks like",
+                    "A presentation and workshop with your team",
+                    "If you want it, NOVA delivers the plan: branding, digital and live experiences, all in-house"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "Why NOVA for strategy"
+            },
+            {
+                "type": "h3",
+                "text": "Strategy from people who execute."
+            },
+            {
+                "type": "p",
+                "text": "Our background is delivering campaigns, events and builds on tight deadlines. We write plans that can actually be carried out, with the budget and timeline you have."
+            },
+            {
+                "type": "h3",
+                "text": "No plan left in a drawer."
+            },
+            {
+                "type": "p",
+                "text": "Because NOVA also delivers branding, digital and live work, your strategy doesn't stop at a document. You can move straight into execution with the same team."
+            },
+            {
+                "type": "h3",
+                "text": "Senior attention."
+            },
+            {
+                "type": "p",
+                "text": "Strategy work is overseen by NOVA's leadership."
+            },
+            {
+                "type": "h2",
+                "text": "How it works"
+            },
+            {
+                "type": "steps",
+                "items": [
+                    "Kick-off: your goals, your challenge and the decisions you need to make",
+                    "Research: your market, competitors, customers and current marketing",
+                    "Strategy: positioning, messages, priorities and channels",
+                    "Plan: actions, timeline, budget and KPIs",
+                    "Hand-over or delivery: we present it to your team, and deliver it with you if you choose"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "FAQs"
+            },
+            {
+                "type": "faq",
+                "q": "Do I need a strategy if I only want a campaign or an event?",
+                "a": "Not always. For a single project, we start with a short brief. For bigger decisions, such as a launch, a rebrand or a year of marketing, a strategy saves money by focusing your budget."
+            },
+            {
+                "type": "faq",
+                "q": "How long does a marketing strategy take?",
+                "a": "A focused plan is quicker than one that needs new research. Tell us when you need it, and we'll give you an honest timeline before we start."
+            },
+            {
+                "type": "faq",
+                "q": "Can you work with our in-house marketing team?",
+                "a": "Yes. We can plan with your team and support them on delivery, or deliver the plan for you."
+            },
+            {
+                "type": "faq",
+                "q": "Do you also handle PR and media buying?",
+                "a": "We plan PR and media as part of the strategy. Media buying and placement are confirmed per project."
+            }
+        ],
+        "related": [
+            "full-marketing-package",
+            "services/brand-identity",
+            "services/digital-marketing",
+            "services/experiences"
+        ],
+        "menu": {
+            "place": "none",
+            "label": "Strategy",
+            "order": 10
+        },
+        "logos": [],
+        "logoTitle": "",
+        "logoPlace": "top"
+    },
+    {
+        "slug": "services/brand-identity",
+        "enabled": true,
+        "eyebrow": "Brand Identity & Design",
+        "title": "A brand people recognise, built to work everywhere it appears.",
+        "seoTitle": "Logo Design & Brand Identity Agency in Egypt | NOVA",
+        "seoDescription": "Logo design, visual identity, brand guidelines and brand materials from NOVA. An identity that works on screen, in print and on a 6-metre exhibition stand.",
+        "hero": {
+            "sub": "Your brand is the first thing customers judge. NOVA designs logos and visual identities that say who you are clearly, and that hold up everywhere: on a phone screen, a business card, a delivery van or a six-metre exhibition stand.",
+            "ctaLabel": "Start your brand",
+            "ctaLink": "/#contact"
+        },
+        "blocks": [
+            {
+                "type": "h2",
+                "text": "What we design"
+            },
+            {
+                "type": "list",
+                "items": [
+                    "Logo design and logo systems: your main logo, plus the versions you'll need for every size and format",
+                    "Visual identity: colours, typography, graphic elements and image style",
+                    "Brand guidelines: a clear manual so every designer, printer and agency uses your brand correctly",
+                    "Brand voice and messaging: how your brand speaks, your tagline and key messages",
+                    "Naming and brand architecture: for new companies, products or sub-brands, where included in your scope",
+                    "Stationery and collateral: business cards, letterheads, company profiles and presentations",
+                    "Packaging and key applications: product packaging, signage, uniforms and vehicles",
+                    "Rebrands and refreshes: updating an existing brand without losing what customers already recognise"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "What you receive"
+            },
+            {
+                "type": "list",
+                "items": [
+                    "Logo files in every format you'll need, for print and digital",
+                    "A brand guidelines document",
+                    "Templates for your most-used materials",
+                    "Usage rights for your brand assets, as set out in your contract"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "Why NOVA for branding"
+            },
+            {
+                "type": "h3",
+                "text": "Designed to be used, not just presented."
+            },
+            {
+                "type": "p",
+                "text": "We've spent years putting brands onto stands, counters, stages and outdoor sites. We design identities that work in real materials, at real sizes, not only on a slide."
+            },
+            {
+                "type": "h3",
+                "text": "Brand and roll-out from one team."
+            },
+            {
+                "type": "p",
+                "text": "Once your identity is approved, the same team can apply it to your website, social media, packaging, events and stands. No hand-over to another agency."
+            },
+            {
+                "type": "h3",
+                "text": "Strategy before design."
+            },
+            {
+                "type": "p",
+                "text": "Every identity starts from what your brand needs to stand for and who it needs to reach, so the design has a reason behind it."
+            },
+            {
+                "type": "h2",
+                "text": "How it works"
+            },
+            {
+                "type": "steps",
+                "items": [
+                    "Discovery: your business, audience, competitors and what you want the brand to say",
+                    "Direction: creative directions to choose from",
+                    "Design: the chosen direction developed into a full identity",
+                    "Refinement: rounds of feedback, as agreed in your proposal",
+                    "Hand-over: final files, guidelines, and roll-out support if you want it"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "FAQs"
+            },
+            {
+                "type": "faq",
+                "q": "How long does a logo and identity project take?",
+                "a": "The biggest factor is usually how quickly feedback comes back. Tell us your launch date, and we'll plan the project backwards from it."
+            },
+            {
+                "type": "faq",
+                "q": "Can you refresh our existing logo instead of replacing it?",
+                "a": "Yes. A refresh keeps what customers already recognise while making the brand work better today."
+            },
+            {
+                "type": "faq",
+                "q": "Do I need brand guidelines?",
+                "a": "If more than one person or supplier will use your brand, yes. Guidelines keep it consistent and save time later."
+            },
+            {
+                "type": "faq",
+                "q": "Can you apply the brand to our website and social media too?",
+                "a": "Yes. NOVA's digital and production teams can roll out your new brand across every channel."
+            }
+        ],
+        "related": [
+            "full-marketing-package",
+            "services/marketing-strategy",
+            "services/digital-marketing",
+            "services/exhibition-stands"
+        ],
+        "menu": {
+            "place": "none",
+            "label": "Branding",
+            "order": 20
+        },
+        "logos": [],
+        "logoTitle": "",
+        "logoPlace": "top"
+    },
+    {
+        "slug": "services/digital-marketing",
+        "enabled": true,
+        "eyebrow": "Digital Marketing",
+        "title": "Social media, ads, content and SEO that grow your business, not just your follower count.",
+        "seoTitle": "Digital Marketing Agency in Cairo, Egypt | NOVA",
+        "seoDescription": "Social media management, paid campaigns, content, SEO and websites from NOVA, connected to your strategy and brand, with honest reporting on what works.",
+        "hero": {
+            "sub": "Your customers find you on Instagram, search for you on Google and judge you by your website. NOVA plans and runs your digital marketing as part of one strategy, so your posts, ads, website, events and brand all tell the same story. And when you run an event, we make sure the right people show up.",
+            "ctaLabel": "Grow your brand online",
+            "ctaLink": "/#contact"
+        },
+        "blocks": [
+            {
+                "type": "p",
+                "text": "Your accounts stay yours. Every page, ad account and piece of content belongs to your business, not to us."
+            },
+            {
+                "type": "h2",
+                "text": "What we do"
+            },
+            {
+                "type": "list",
+                "items": [
+                    "Social media management: strategy, content calendars, posting and community management on the platforms your audience uses",
+                    "Paid campaigns: planning, setup and optimisation on the platforms your audience uses, such as Meta, Google, TikTok, LinkedIn and Snapchat",
+                    "Content production: posts, reels, short videos, photography and copy, in Arabic and English",
+                    "SEO: a website that ranks for what your customers search for",
+                    "Websites and landing pages: design and build, from a company site to a campaign page",
+                    "Event and launch amplification: turning your events and activations into content before, during and after the day",
+                    "Analytics and reporting: tracking set up properly, and monthly reports in plain language"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "Why NOVA for digital"
+            },
+            {
+                "type": "h3",
+                "text": "Strategy first, posts second."
+            },
+            {
+                "type": "p",
+                "text": "Every calendar and campaign starts from your goals and your audience, not from what's trending this week."
+            },
+            {
+                "type": "h3",
+                "text": "Online and offline, together."
+            },
+            {
+                "type": "p",
+                "text": "Because NOVA also runs events, activations and stands, your digital campaigns and live moments are planned as one. The launch event feeds the social campaign, and the social campaign fills the launch event."
+            },
+            {
+                "type": "h3",
+                "text": "One brand, every channel."
+            },
+            {
+                "type": "p",
+                "text": "The team that knows your identity creates your content, so your brand looks and sounds the same everywhere."
+            },
+            {
+                "type": "h3",
+                "text": "Honest reporting."
+            },
+            {
+                "type": "p",
+                "text": "We report on what was tracked and what it means for your goals. We don't inflate results with numbers that don't matter."
+            },
+            {
+                "type": "h2",
+                "text": "How it works"
+            },
+            {
+                "type": "steps",
+                "items": [
+                    "Audit: your current channels, content, ads and website",
+                    "Plan: goals, audience, platforms, content pillars, budget and KPIs",
+                    "Set up: tracking, accounts, templates and the first month of content",
+                    "Run: publishing, campaigns, community management and optimisation",
+                    "Report and improve: monthly results and next month's adjustments"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "FAQs"
+            },
+            {
+                "type": "faq",
+                "q": "Which platforms do you work on?",
+                "a": "The ones your audience uses. In Egypt and Saudi Arabia that is usually Instagram, Facebook, TikTok, LinkedIn, Snapchat and Google. We recommend the right mix in your plan."
+            },
+            {
+                "type": "faq",
+                "q": "Do we need a big ad budget?",
+                "a": "No. We recommend a budget based on your goals and run tests first, so money goes where it works."
+            },
+            {
+                "type": "faq",
+                "q": "Who owns our ad accounts and pages?",
+                "a": "You do. We work inside accounts that belong to your business."
+            },
+            {
+                "type": "faq",
+                "q": "How often will we get reports?",
+                "a": "Regularly, at a frequency agreed in your plan, with a review meeting. Live dashboards can be added on request."
+            },
+            {
+                "type": "faq",
+                "q": "Do you create content in Arabic and English?",
+                "a": "Yes, written for each audience, not translated word for word."
+            }
+        ],
+        "related": [
+            "full-marketing-package",
+            "services/marketing-strategy",
+            "services/brand-identity",
+            "services/experiences"
+        ],
+        "menu": {
+            "place": "none",
+            "label": "Digital",
+            "order": 30
+        },
+        "logos": [],
+        "logoTitle": "",
+        "logoPlace": "top"
+    },
+    {
+        "slug": "services/experiences",
+        "enabled": true,
+        "eyebrow": "Events, Activations & Exhibitions",
+        "title": "Your brand, face to face.",
+        "seoTitle": "Events, Activations & Exhibition Stands in Egypt | NOVA",
+        "seoDescription": "Brand activations, events, conferences and exhibition stands, designed by NOVA and built in our own Cairo facility. Your brand, face to face.",
+        "hero": {
+            "sub": "This is where NOVA started, and it's still what sets us apart. We design brand experiences, build them in our own production facility in Nasr City, and run them on the day with our own crew.",
+            "ctaLabel": "Plan your experience",
+            "ctaLink": "/#contact"
+        },
+        "blocks": [
+            {
+                "type": "h2",
+                "text": "What we deliver"
+            },
+            {
+                "type": "list",
+                "items": [
+                    "Brand Activations: Sampling, in-store experiences, mall pop-ups and multi-city roadshows.",
+                    "Events & Conferences: Product launches, corporate events, and medical and scientific conferences.",
+                    "Exhibition Stands & Production: Custom stands, booths and installations, designed and built in-house.",
+                    "Digital Experiences: Games, leaderboards and immersive screens, built into our events and stands."
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "Why it matters for the rest of your marketing"
+            },
+            {
+                "type": "p",
+                "text": "A live experience works harder when it's connected. NOVA can build the strategy behind it, the brand it carries and the digital campaign that brings people to it and keeps the conversation going afterwards. One team, one plan."
+            }
+        ],
+        "related": [
+            "full-marketing-package",
+            "services/brand-activations",
+            "services/events-conferences",
+            "services/exhibition-stands"
+        ],
+        "menu": {
+            "place": "none",
+            "label": "Events & Exhibitions",
+            "order": 10
+        },
+        "work": {
+            "type": "",
+            "title": "Our work",
+            "count": 3
+        },
+        "logos": [],
+        "logoTitle": "",
+        "logoPlace": "top"
+    },
+    {
+        "slug": "services/brand-activations",
+        "enabled": true,
+        "eyebrow": "Brand Activations",
+        "title": "Brand activations that put your product in people's hands.",
+        "seoTitle": "Brand Activation Agency in Egypt & Saudi Arabia | NOVA",
+        "seoDescription": "Sampling, in-store activations, pop-ups and roadshows that put your product in people's hands, designed, built and run by one NOVA team.",
+        "hero": {
+            "sub": "Sampling in supermarkets, pop-ups in malls, roadshows across governorates. NOVA designs the experience, builds every unit in our own facility, and puts a trained crew on the ground to run it.",
+            "ctaLabel": "Plan your activation",
+            "ctaLink": "/#contact"
+        },
+        "blocks": [
+            {
+                "type": "h2",
+                "text": "What we activate"
+            },
+            {
+                "type": "list",
+                "items": [
+                    "Product sampling and demonstrations, in stores, at events, or wherever your audience gathers",
+                    "In-store and retail activations: counters, branded zones and promoters",
+                    "Mall and retail pop-ups: a branded space people want to walk into",
+                    "Roadshows and multi-city tours: one experience, repeated across cities and checked for consistency",
+                    "Outdoor and branded environments, including toll-station and high-traffic placements",
+                    "Interactive experiences: games, screens and challenges that give people a reason to stop"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "Why brands choose NOVA for activations"
+            },
+            {
+                "type": "h3",
+                "text": "Built in-house, so it arrives on time."
+            },
+            {
+                "type": "p",
+                "text": "Every booth, counter and branded unit is made in our Nasr City facility, not ordered from a supplier."
+            },
+            {
+                "type": "h3",
+                "text": "One crew, one brief."
+            },
+            {
+                "type": "p",
+                "text": "The team that planned the activation briefs and runs the people on the ground. Your brand is presented the way it was approved."
+            },
+            {
+                "type": "h3",
+                "text": "Consistent across locations."
+            },
+            {
+                "type": "p",
+                "text": "Whether it runs in 1 store or 40, every location gets the same build, the same script and the same checks."
+            },
+            {
+                "type": "h3",
+                "text": "You see what happened."
+            },
+            {
+                "type": "p",
+                "text": "After the activation, we report on what you set out to measure: footfall, samples, interactions or leads."
+            },
+            {
+                "type": "h2",
+                "text": "How an activation comes together"
+            },
+            {
+                "type": "steps",
+                "items": [
+                    "Brief: the product, the audience, the locations, the dates and the goal",
+                    "Concept: the idea, the 3D design, the crew plan and the timeline, for your approval",
+                    "Build and train: production in our facility, plus crew training on your brand and product",
+                    "Run: setup, daily supervision on site, and takedown",
+                    "Report: the results against the goal, and what to change for the next round"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "FAQs"
+            },
+            {
+                "type": "faq",
+                "q": "How far ahead should we book an activation?",
+                "a": "The earlier the better, especially for multi-city roadshows. Tell us your dates, and we'll tell you honestly whether we can make them."
+            },
+            {
+                "type": "faq",
+                "q": "Do you provide promoters and crew?",
+                "a": "Yes. We provide, brief and supervise the on-ground team for each activation."
+            },
+            {
+                "type": "faq",
+                "q": "Can you run the same activation in several cities?",
+                "a": "Yes. We plan the roll-out, build the units and keep every location to the same standard."
+            },
+            {
+                "type": "faq",
+                "q": "Do you handle permits and venue approvals?",
+                "a": "We coordinate with malls, retailers and venues. Who holds each permit is agreed per project."
+            }
+        ],
+        "related": [
+            "services/experiences",
+            "services/events-conferences",
+            "services/exhibition-stands"
+        ],
+        "menu": {
+            "place": "none",
+            "label": "Brand Activations",
+            "order": 20
+        },
+        "work": {
+            "type": "activations",
+            "title": "Recent activations",
+            "count": 2
+        },
+        "logos": [],
+        "logoTitle": "",
+        "logoPlace": "top"
+    },
+    {
+        "slug": "services/events-conferences",
+        "enabled": true,
+        "eyebrow": "Events & Conferences",
+        "title": "Events and conferences, run by the team that planned them.",
+        "seoTitle": "Event Management & Medical Conferences in Cairo | NOVA",
+        "seoDescription": "Product launches, corporate events and medical conferences, planned, produced and run by one NOVA team, from the first plan to the last guest.",
+        "hero": {
+            "sub": "Product launches, corporate events, medical and scientific meetings. NOVA plans the experience, designs and builds the set in our own facility, and runs the day, so the people you invited remember the message, not the logistics.",
+            "ctaLabel": "Plan your event",
+            "ctaLink": "/#contact"
+        },
+        "blocks": [
+            {
+                "type": "h2",
+                "text": "Events we deliver"
+            },
+            {
+                "type": "list",
+                "items": [
+                    "Product and brand launches: the reveal, the stage, the guest experience and the content around it",
+                    "Corporate events: annual meetings, kick-offs, award nights and gala dinners",
+                    "Medical and scientific conferences: symposia, satellite sessions, congress booths and HCP meetings, planned with the client's compliance rules",
+                    "Exhibitions and trade shows: your presence on the floor, from stand to staffing (see Exhibition Stands)",
+                    "Internal and employee events: town halls, team events and celebrations"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "Why NOVA for events"
+            },
+            {
+                "type": "h3",
+                "text": "Stage, set and branding built in-house."
+            },
+            {
+                "type": "p",
+                "text": "Stages, backdrops, registration counters and branded elements are made in our Nasr City facility, so the design you approve is the design you get."
+            },
+            {
+                "type": "h3",
+                "text": "One producer, start to finish."
+            },
+            {
+                "type": "p",
+                "text": "Your account lead stays with you from the first plan to the final guest, with the production and on-ground teams working under one plan."
+            },
+            {
+                "type": "h3",
+                "text": "Experience with regulated sectors."
+            },
+            {
+                "type": "p",
+                "text": "We work with pharmaceutical and healthcare companies, where approvals, content rules and timing are strict."
+            },
+            {
+                "type": "h3",
+                "text": "Calm on the day."
+            },
+            {
+                "type": "p",
+                "text": "Run sheets, rehearsals and a crew that knows the plan. When something changes, the people who planned the event are there to fix it."
+            },
+            {
+                "type": "h2",
+                "text": "How an event comes together"
+            },
+            {
+                "type": "steps",
+                "items": [
+                    "Brief: the goal, the guests, the date, the venue and the budget range",
+                    "Concept and plan: the experience, the set design, the run of show and the supplier plan, for your approval",
+                    "Production: set and branding built in our facility; AV, venue and suppliers coordinated",
+                    "Event day: setup, rehearsal, show calling, guest flow and takedown",
+                    "Review: what happened against the goal, with photos, video and feedback"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "FAQs"
+            },
+            {
+                "type": "faq",
+                "q": "How early should we start planning an event?",
+                "a": "As early as you can, especially if the venue isn't booked yet. Share your date, and we'll tell you straight away what's realistic."
+            },
+            {
+                "type": "faq",
+                "q": "Do you book venues and suppliers?",
+                "a": "Yes. We coordinate venues, AV, catering and other suppliers. Who contracts each one is agreed per project."
+            },
+            {
+                "type": "faq",
+                "q": "Do you organise medical conferences?",
+                "a": "Yes. We plan and produce medical and scientific events and congress presences, working within each client's compliance requirements."
+            },
+            {
+                "type": "faq",
+                "q": "Can you handle events in Saudi Arabia?",
+                "a": "We're based in Cairo and deliver projects in Saudi Arabia. Ask us about your city and dates."
+            }
+        ],
+        "related": [
+            "services/experiences",
+            "services/brand-activations",
+            "services/exhibition-stands"
+        ],
+        "menu": {
+            "place": "none",
+            "label": "Events & Conferences",
+            "order": 30
+        },
+        "work": {
+            "type": "events",
+            "title": "Recent events",
+            "count": 2
+        },
+        "logos": [],
+        "logoTitle": "",
+        "logoPlace": "top"
+    },
+    {
+        "slug": "services/exhibition-stands",
+        "enabled": true,
+        "eyebrow": "Exhibition Stands & Production",
+        "title": "Exhibition stands, designed and built in our own factory.",
+        "seoTitle": "Exhibition Stand Design & Build in Egypt | NOVA",
+        "seoDescription": "Custom exhibition stands, booths and installations, designed by NOVA and built in our own factory in Nasr City, Cairo. Installed and run on site.",
+        "hero": {
+            "sub": "NOVA designs your stand, builds it in our production facility in Nasr City, installs it at the venue, supports you through the show and takes it down afterwards. One team, no subcontracted surprises.",
+            "ctaLabel": "Get a stand quote",
+            "ctaLink": "/#contact"
+        },
+        "blocks": [
+            {
+                "type": "h2",
+                "text": "What we build"
+            },
+            {
+                "type": "list",
+                "items": [
+                    "Custom exhibition stands, in the size and format your show needs",
+                    "Booths and kiosks for congresses, trade fairs and events",
+                    "Counters, display units and product showcases",
+                    "Branded structures and custom installations for launches, activations and retail spaces",
+                    "Graphics, lighting and AV integration, built into the stand"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "Why build with NOVA"
+            },
+            {
+                "type": "h3",
+                "text": "Our factory, our timeline."
+            },
+            {
+                "type": "p",
+                "text": "We build in-house, so we control materials, quality and schedule. When the plan changes a week before the show, we change it in our own workshop."
+            },
+            {
+                "type": "h3",
+                "text": "Design that can actually be built."
+            },
+            {
+                "type": "p",
+                "text": "Our designers and fabricators work side by side. The 3D render you approve is engineered for the venue's rules, the budget and installation time."
+            },
+            {
+                "type": "h3",
+                "text": "Installed and supported by the people who built it."
+            },
+            {
+                "type": "p",
+                "text": "Our crew installs the stand, stays on call during the show and dismantles it at the end."
+            },
+            {
+                "type": "h3",
+                "text": "Built for regulated and high-visibility shows."
+            },
+            {
+                "type": "p",
+                "text": "We build stands for pharmaceutical and healthcare clients, where brand guidelines, approvals and venue rules are strict."
+            },
+            {
+                "type": "h2",
+                "text": "From brief to show floor"
+            },
+            {
+                "type": "steps",
+                "items": [
+                    "Brief: the event, stand size and location, the date, what the stand has to do, and your brand guidelines",
+                    "3D design: the concept, layout and visitor flow, for your approval",
+                    "Technical drawings: production drawings, materials and finishes, plus venue submissions",
+                    "Fabrication: built and finished in Nasr City, with a quality check against the approved design",
+                    "Transport and installation: delivered and installed within the venue's build-up window",
+                    "Show support and dismantling: a technician on call during the show, then a full takedown"
+                ]
+            },
+            {
+                "type": "h2",
+                "text": "FAQs"
+            },
+            {
+                "type": "faq",
+                "q": "What do you need to quote for a stand?",
+                "a": "The event name and venue, the stand size and type (corner, island, inline), the show dates, your brand guidelines, and anything the stand must include, such as a meeting room, storage, screens or product displays. If you have a design already, send it."
+            },
+            {
+                "type": "faq",
+                "q": "How far ahead should we order?",
+                "a": "Tell us your show date as soon as you have it. We'll tell you honestly whether we can make it, then confirm the production schedule in your quote."
+            },
+            {
+                "type": "faq",
+                "q": "Can you build a stand someone else designed?",
+                "a": "Yes. We can produce from your approved design, and we'll flag anything that needs adjusting for the venue or the budget."
+            },
+            {
+                "type": "faq",
+                "q": "Do you build stands for shows outside Egypt?",
+                "a": "We're based in Cairo and deliver projects in Saudi Arabia. Ask us about your show and city, and we'll confirm the logistics for your project."
+            },
+            {
+                "type": "faq",
+                "q": "Can stands be reused?",
+                "a": "We can design modular stands that can be reused for future shows. Storage options are discussed for each project."
+            }
+        ],
+        "related": [
+            "about",
+            "services/brand-activations",
+            "services/events-conferences"
+        ],
+        "menu": {
+            "place": "none",
+            "label": "Exhibition Stands",
+            "order": 40
+        },
+        "work": {
+            "type": "stands",
+            "title": "Stands we've built",
+            "count": 3
+        },
+        "logos": [],
+        "logoTitle": "",
+        "logoPlace": "top"
+    }
+]

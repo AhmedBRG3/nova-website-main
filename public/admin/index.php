@@ -6,21 +6,26 @@
 //  keeps a backup (History → Restore) and a line in the audit log.
 //    lib.php        session, CSRF, IO, backups, form helpers
 //    richtext.php   [text](url) link grammar (shared with ../seo.php)
+//    photos.php     photo + logo uploads
 //    views/*.php    one file per screen
-//  Roles: admin = everything; editor (mediabuyer) = no slug changes, no deletes.
+//  Roles: admin = everything; editor (mediabuyer) = adds pages, logos and pixel IDs,
+//  but no slug changes, no deletes and no custom code.
 // ─────────────────────────────────────────
 declare(strict_types=1);
 define('NOVA_ADMIN', true);
 require __DIR__ . '/lib.php';
+require __DIR__ . '/photos.php';
 require __DIR__ . '/views/seo.php';
 require __DIR__ . '/views/home.php';
 require __DIR__ . '/views/work.php';
 require __DIR__ . '/views/history.php';
 require __DIR__ . '/views/pages.php';
+require __DIR__ . '/views/logos.php';
+require __DIR__ . '/views/plugins.php';
 
 start_session();
 header('X-Frame-Options: DENY');
-header("Content-Security-Policy: default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'");
+header("Content-Security-Policy: default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'");
 header('Cache-Control: no-store');
 
 $users  = load_users();
@@ -47,6 +52,34 @@ if (isset($_GET['logout'])) { audit('logout'); session_destroy(); header('Locati
 
 $authed  = isset($_SESSION['user'], $users[$_SESSION['user']]);
 $isAdmin = $authed && ($_SESSION['role'] ?? '') === 'admin';
+
+// ---------- photo / logo upload, photo delete (JSON, from the editors) ----------
+if (isset($_GET['upload'])) {
+    $json = function (array $a, int $code = 200) {
+        http_response_code($code);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($a, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+    };
+    if (!$isPost) $json(['error' => 'Send the photo with POST.'], 405);
+    // A body bigger than post_max_size arrives with $_POST and $_FILES empty.
+    if (!$_POST && !$_FILES && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        $json(['error' => 'The photo is larger than the server accepts (' . ini_get('post_max_size') . '). Use a smaller photo.'], 413);
+    }
+    if (!$authed) $json(['error' => 'You were logged out. Log in again in another tab, then retry.'], 401);
+    if (!hash_equals(csrf(), (string)($_POST['csrf'] ?? ''))) $json(['error' => 'Session expired. Reload the page and try again.'], 403);
+    if ($action === 'upload_photo') {
+        $r = upload_photo($_FILES['photo'] ?? [], ($_POST['kind'] ?? '') === 'photo' ? 'photo' : 'hero');
+        $json($r, isset($r['error']) ? 422 : 200);
+    }
+    if ($action === 'upload_logo') { $r = upload_logo($_FILES['logo'] ?? []); $json($r, isset($r['error']) ? 422 : 200); }
+    if ($action === 'delete_photo') {
+        if (!$isAdmin) $json(['error' => 'Only an admin can delete photos.'], 403);
+        $err = delete_photo((string)($_POST['id'] ?? ''));
+        $json($err ? ['error' => $err] : ['ok' => true], $err ? 422 : 200);
+    }
+    $json(['error' => 'Unknown action.'], 400);
+}
 
 if (!$authed) {
     if ($action === 'preview') { http_response_code(401); header('Content-Type: application/json'); echo '{"error":"login"}'; exit; }
@@ -80,7 +113,10 @@ if ($action === 'preview') {
 $view = (string)($_GET['view'] ?? 'home');
 $slug = (string)($_GET['slug'] ?? '');
 $draft = null;
-$notice = isset($_GET['done']) ? ($_GET['done'] === 'deleted' ? 'Deleted.' : ($_GET['done'] === 'restored' ? 'Restored — live now.' : 'Saved — live now.')) : '';
+$notices = ['deleted' => 'Deleted.', 'restored' => 'Restored — live now.', 'created' => 'Page added. It stays hidden until you fill it in and tick “Page is live”.',
+            'pdf' => 'The PDF version is back on its pages, and they are live.', 'pagerestored' => 'Page restored with its original text.',
+            'histdeleted' => 'History entry deleted.', 'histcleared' => 'All history deleted.'];
+$notice = isset($_GET['done']) ? ($notices[$_GET['done']] ?? 'Saved — live now.') : '';
 
 switch ($action) {
     case 'save_seo':
@@ -110,11 +146,53 @@ switch ($action) {
         if (!$errors) { header('Location: /admin/?view=page&slug=' . urlencode($slug) . '&done=1'); exit; }
         $view = 'page';
         break;
+    case 'create_page':
+        [$errors, $slug] = create_page($_POST);
+        if (!$errors) { header('Location: /admin/?view=page&slug=' . urlencode($slug) . '&done=created'); exit; }
+        $view = 'pages'; $draft = $_POST;
+        break;
+    case 'delete_page':
+        $view = 'pages';
+        $err = delete_page((string)($_POST['slug'] ?? ''), $_POST['base_version'] ?? null);
+        if ($err === null) { header('Location: /admin/?view=pages&done=deleted'); exit; }
+        $errors[] = $err;
+        break;
+    case 'restore_page':
+        $view = 'pages';
+        $err = restore_deleted_page((string)($_POST['slug'] ?? ''), $_POST['base_version'] ?? null);
+        if ($err === null) { header('Location: /admin/?view=pages&done=pagerestored'); exit; }
+        $errors[] = $err;
+        break;
+    case 'save_logos':
+        [$errors, $draft] = save_logos($_POST);
+        $view = 'logos';
+        if (!$errors) { header('Location: /admin/?view=logos&done=1'); exit; }
+        break;
+    case 'save_plugins':
+        [$errors, $draft] = save_plugins($_POST, $isAdmin);
+        $view = 'plugins';
+        if (!$errors) { header('Location: /admin/?view=plugins&done=1'); exit; }
+        break;
+    case 'reset_pdf_pages':
+        $view = 'pages';
+        if (!$isAdmin) { $errors[] = 'Only an admin can put the PDF version back.'; break; }
+        $err = reset_pdf_pages($_POST['base_version'] ?? null);
+        if ($err === null) { header('Location: /admin/?view=pages&done=pdf'); exit; }
+        $errors[] = $err;
+        break;
     case 'restore':
         $err = restore_backup((string)($_POST['name'] ?? ''));
         if ($err === null) { header('Location: /admin/?view=history&done=restored'); exit; }
         $errors[] = $err; $view = 'history';
         break;
+    case 'delete_backup':
+        $err = delete_backup((string)($_POST['name'] ?? ''));
+        if ($err === null) { header('Location: /admin/?view=history&done=histdeleted'); exit; }
+        $errors[] = $err; $view = 'history';
+        break;
+    case 'clear_history':
+        clear_history();
+        header('Location: /admin/?view=history&done=histcleared'); exit;
 }
 
 // ---------- render ----------
@@ -122,7 +200,8 @@ $b = '';
 if ($notice) {
     $b .= '<div class="ok">' . e($notice);
     if ($view === 'edit' && $slug !== '') $b .= ' <a href="/work/' . e($slug) . '" target="_blank">View page</a>';
-    if ($view === 'text' || $view === 'seo') $b .= ' <a href="/" target="_blank">View site</a>';
+    if ($view === 'text' || $view === 'seo' || $view === 'plugins') $b .= ' <a href="/" target="_blank">View site</a>';
+    if ($view === 'logos') $b .= ' <a href="/#clients" target="_blank">View the logo strip</a>';
     if ($view === 'page' && $slug !== '' && in_array($slug, page_slugs(), true)) $b .= ' <a href="/' . e($slug) . '" target="_blank">View page</a>';
     $b .= '</div>';
 }
@@ -134,14 +213,18 @@ switch ($view) {
     case 'work':    $b .= view_work_list(); break;
     case 'edit':    $b .= view_work_edit($slug, $draft, $isAdmin); break;
     case 'history': $b .= view_history(); break;
-    case 'pages':   $b .= view_pages_list(); break;
-    case 'page':    $b .= view_page_edit($slug, $draft); break;
+    case 'pages':   $b .= view_pages_list($isAdmin, $draft); break;
+    case 'page':    $b .= view_page_edit($slug, $draft, $isAdmin, isset($_GET['starter'])); break;
+    case 'logos':   $b .= view_logos($draft); break;
+    case 'plugins': $b .= view_plugins($draft, $isAdmin); break;
     default:
-        $b .= '<div class="card"><h2>What do you want to edit?</h2><p>'
-            . '<a class="btn" href="/admin/?view=text">Home page text</a> '
+        $b .= '<div class="card"><h2>What do you want to edit?</h2><p class="btn-row">'
+            . '<a class="btn" href="/admin/?view=text">Site text (Home, Work, Contact)</a> '
             . '<a class="btn" href="/admin/?view=seo">Home page SEO</a> '
             . '<a class="btn" href="/admin/?view=work">Case studies</a> '
-            . '<a class="btn" href="/admin/?view=pages">Section pages</a></p>'
+            . '<a class="btn" href="/admin/?view=pages">Pages</a> '
+            . '<a class="btn" href="/admin/?view=logos">Client logos</a> '
+            . '<a class="btn" href="/admin/?view=plugins">Plugins &amp; tracking</a></p>'
             . '<p class="hint">Changes go live as soon as you save. Made a mistake? <a href="/admin/?view=history">History</a> restores any earlier version.</p></div>';
 }
 page($b, true);

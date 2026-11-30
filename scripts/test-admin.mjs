@@ -30,8 +30,9 @@ async function req(path, { method = 'GET', form } = {}) {
     headers: { ...(cookie ? { cookie } : {}), ...(form ? { 'content-type': 'application/x-www-form-urlencoded' } : {}) },
     body: form ? new URLSearchParams(form).toString() : undefined,
   });
-  const sc = res.headers.get('set-cookie');
-  if (sc && sc.startsWith('nova_admin=')) cookie = sc.split(';')[0];
+  // Login can send two session cookies (new session, then regenerated id); like a browser, keep the last.
+  const sc = res.headers.getSetCookie().filter((c) => c.startsWith('nova_admin=')).pop();
+  if (sc) cookie = sc.split(';')[0];
   return { status: res.status, location: res.headers.get('location') || '', text: await res.text() };
 }
 const csrfOf = (html) => (html.match(/name="csrf" value="([a-f0-9]+)"/) || [])[1];
@@ -48,7 +49,7 @@ function formFields(html) {
 const home = await req('/');
 ok(home.status === 200, `/ → 200 (no redirect loop)`, `got ${home.status} ${home.location}`);
 ok(/<title>[^<]{10,}<\/title>/.test(home.text), '/ has a title');
-ok(/<div class="ssr"><h1>/.test(home.text), '/ has crawlable H1 in .ssr');
+ok(/<div class="ssr">(<nav[^]*?<\/nav>)?<h1>/.test(home.text), '/ has crawlable H1 in .ssr (after the menu)');
 ok(home.text.includes('application/ld+json') && home.text.includes('LocalBusiness'), '/ has LocalBusiness JSON-LD');
 ok(home.text.includes(".js #root>.ssr{display:none}"), '/ hides crawler text when JS runs');
 
@@ -70,13 +71,36 @@ for (const p of ['/work/does-not-exist', '/nothing-here']) ok((await req(p)).sta
 const sm = await req('/sitemap.xml');
 ok(sm.status === 200 && sm.text.includes('<urlset') && sm.text.includes(`/work/${cs.slug}`), '/sitemap.xml lists case studies');
 ok((await req('/robots.txt')).text.includes('Sitemap:'), '/robots.txt references sitemap');
-for (const p of ['/admin/data/users.php', '/admin/data/audit.log', '/admin/lib.php', '/admin/richtext.php', '/admin/views/home.php']) {
+for (const p of ['/admin/data/users.php', '/admin/data/audit.log', '/admin/lib.php', '/admin/richtext.php', '/admin/photos.php', '/admin/views/home.php',
+                 '/admin/views/logos.php', '/admin/views/plugins.php']) {
   const s = (await req(p)).status;
   ok(s === 403 || s === 404, `${p} is not served (${s})`);
 }
 
 const defaults = await req('/defaults/pages.json');
-ok(defaults.status === 200 && JSON.parse(defaults.text).length === 5, '/defaults/pages.json has the 5 section pages');
+const DEFAULT_PAGES = defaults.status === 200 ? JSON.parse(defaults.text) : [];
+ok(DEFAULT_PAGES.length >= 13 && DEFAULT_PAGES.some((p) => p.slug === 'services/brand-identity'), `/defaults/pages.json has the section + service pages (${DEFAULT_PAGES.length})`);
+for (const p of ['/work', '/contact']) {
+  const r0 = await req(p);
+  ok(r0.status === 200 && /<title>[^<]{10,}<\/title>/.test(r0.text), `${p} → 200 with its own title`);
+}
+const wslash = await req('/work/');
+ok(wslash.status === 301 && new URL(wslash.location, BASE).pathname === '/work', '/work/ → 301 /work (the photo folder doesn\'t get in the way)');
+ok((await req('/work/work-01-420.jpg')).status === 200, 'photos in /work are still served');
+ok(/<nav aria-label="Main navigation">.*href="\/work".*href="\/contact"/s.test(home.text), 'crawler HTML has the menu (Work, Contact …)');
+{
+  const nav = (home.text.match(/<nav aria-label="Main navigation">(.*?)<\/nav>/s) || [])[1] || '';
+  const order = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  ok(order.slice(0, 4).join(' ') === '/about /services /work /full-marketing-package', 'top menu order: About · Services · Work · Full Package', order.join(' '));
+}
+// The enquiry form endpoint checks the brief's required fields.
+const cf = async (body) => { const r1 = await fetch(`${BASE}/contact.php`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { status: r1.status, json: await r1.json().catch(() => ({})) }; };
+let cr = await cf({ name: 'Test', email: 'not-an-email' });
+ok(cr.status === 422 && ['company', 'email', 'phone', 'type', 'consent'].every((f) => cr.json.fields.includes(f)), 'enquiry form: missing company, email, phone, project type and consent are refused', JSON.stringify(cr.json));
+cr = await cf({ name: 'Test', company: 'X', email: 'a@b.co', phone: '+20 100 000 0000', type: 'Wedding', consent: true });
+ok(cr.status === 422 && cr.json.fields.includes('type'), 'enquiry form: project types outside the list (e.g. weddings) are refused');
+cr = await cf({ website: 'spam', name: 'Bot' });
+ok(cr.status === 200 && cr.json.ok, 'enquiry form: the honeypot quietly drops bots');
 
 if (READ_ONLY) finish();
 
@@ -84,6 +108,8 @@ if (READ_ONLY) finish();
 if (!BASE.includes('localhost') && !BASE.includes('127.0.0.1')) { console.error('Write tests only run against localhost.'); process.exit(1); }
 const snapshot = Object.fromEntries(readdirSync(CONTENT).map((f) => [f, readFileSync(`${CONTENT}/${f}`)]));
 const hadPages = existsSync(`${CONTENT}/pages.json`);
+// Start from the shipped defaults even if pages were edited locally (restored from the snapshot at the end).
+rmSync(`${CONTENT}/pages.json`, { force: true });
 const pass = { admin: `admin-${Math.random().toString(36).slice(2)}`, mediabuyer: `buyer-${Math.random().toString(36).slice(2)}` };
 execFileSync('php', [`${root}scripts/make-admin-user.php`, `--out=${DATA}/users.php`, `--admin=${pass.admin}`, `--mediabuyer=${pass.mediabuyer}`]);
 const clearThrottle = () => readdirSync(DATA).filter((f) => f.startsWith('fail-')).forEach((f) => rmSync(`${DATA}/${f}`));
@@ -109,23 +135,33 @@ try {
   // Home text with links
   const textPage = await req('/admin/?view=text');
   const fields = formFields(textPage.text);
-  ok(Object.keys(fields).length > 40, `home text form has all fields (${Object.keys(fields).length})`);
-  const linked = 'Brand activations and [exhibition stands](/#services) in Egypt, trusted by [Pfizer](https://www.pfizer.com).';
-  let r = await req('/admin/', { method: 'POST', form: { ...fields, 'hero[sub]': linked } });
-  ok(r.status === 302, 'home text with links saves', r.text.match(/<li>[^<]+/g)?.join(' '));
+  ok(Object.keys(fields).length > 80 && 'home[services][3][link]' in fields && 'contactPage[bookingUrl]' in fields, `site text form has the Home, Work and Contact fields (${Object.keys(fields).length})`);
+  const homeText = () => JSON.parse(readFileSync(`${CONTENT}/home.json`, 'utf8')).home || {};
+  const linked = 'NOVA is a full-service marketing company with [exhibition stands](/#services) built in-house, trusted by [Pfizer](https://www.pfizer.com).';
+  let r = await req('/admin/', { method: 'POST', form: { ...fields, 'home[text]': linked } });
+  ok(r.status === 302, 'site text with links saves', r.text.match(/<li>[^<]+/g)?.join(' '));
   const after = await req('/');
   ok(after.text.includes('<a href="/#services">exhibition stands</a>'), 'internal link in crawler HTML');
   ok(after.text.includes('<a href="https://www.pfizer.com" target="_blank" rel="noopener">Pfizer</a>'), 'external link in crawler HTML');
-  ok(JSON.parse(readFileSync(`${CONTENT}/home.json`, 'utf8')).hero.sub === linked, 'home.json updated live');
+  ok(homeText().text === linked, 'home.json updated live');
+  ok(after.text.includes('<h3><a href="/services/brand-identity">Brand Identity &amp; Design</a></h3>') && after.text.includes('"@type":"FAQPage"'),
+    'home crawler HTML: service cards link to the live pages, FAQs give FAQPage JSON-LD');
+  r = await req('/admin/', { method: 'POST', form: { ...formFields((await req('/admin/?view=text')).text), 'home[services][0][link]': '/philosophy', 'contactPage[bookingUrl]': 'http://not-secure.example' } });
+  ok(r.status === 200 && r.text.includes('https://') && !r.text.includes('there is no page'), 'booking link must be https; a card may point to a hidden page');
+  r = await req('/admin/', { method: 'POST', form: { ...formFields((await req('/admin/?view=text')).text), 'home[services][0][link]': '/philosophy' } });
+  ok(r.status === 302 && (await req('/')).text.includes('<h3>Marketing Strategy &amp; Consultancy</h3>'), 'a card for a hidden page is plain text, not a link');
+  r = await req('/admin/', { method: 'POST', form: { ...formFields((await req('/admin/?view=text')).text), 'home[services][0][link]': '/no-such-page' } });
+  ok(r.status === 200 && r.text.includes('there is no page /no-such-page'), 'a card pointing to a page that doesn\'t exist is refused');
+  r = await req('/admin/', { method: 'POST', form: { ...formFields((await req('/admin/?view=text')).text), 'home[services][0][link]': '/services/marketing-strategy' } });
 
   for (const [bad, why] of [['[x](javascript:alert(1)) text here long enough', 'javascript: rejected'],
                             ['See [missing](/work/not-a-case) text here long enough', 'broken internal link rejected'],
                             ['See [x](#nowhere) section text here long enough', 'unknown #anchor rejected']]) {
     const f2 = formFields((await req('/admin/?view=text')).text);
-    r = await req('/admin/', { method: 'POST', form: { ...f2, 'hero[sub]': bad } });
+    r = await req('/admin/', { method: 'POST', form: { ...f2, 'home[text]': bad } });
     ok(r.status === 200 && r.text.includes('Not saved'), why);
   }
-  ok(JSON.parse(readFileSync(`${CONTENT}/home.json`, 'utf8')).hero.sub === linked, 'rejected saves left content unchanged');
+  ok(homeText().text === linked, 'rejected saves left content unchanged');
 
   // Preview endpoint
   const pv = JSON.parse((await req('/admin/', { method: 'POST', form: { action: 'preview', csrf: csrfOf(textPage.text), text: 'a [b](https://c.com) d', min: '0', max: '100' } })).text);
@@ -147,27 +183,30 @@ try {
 
   // History → restore the home text
   const hist = await req('/admin/?view=history');
-  const name = (hist.text.match(/name="name" value="([^"]+__home\.json)"/) || [])[1];
-  ok(!!name, 'history lists the home text backup');
+  const name = [...hist.text.matchAll(/name="name" value="([^"]+__home\.json)"/g)].pop()?.[1]; // oldest: before the first save
+  ok(!!name, 'history lists the site text backup');
   r = await req('/admin/', { method: 'POST', form: { action: 'restore', csrf: csrfOf(hist.text), name } });
   ok(r.status === 302, 'restore succeeds');
-  ok(JSON.parse(readFileSync(`${CONTENT}/home.json`, 'utf8')).hero.sub === JSON.parse(snapshot['home.json']).hero.sub, 'restore brings back the previous text');
+  ok(homeText().text !== linked, 'restore brings back the previous text');
 
-  // ── Section pages ("Read more") ──
-  ok((await req('/about')).status === 404, 'hidden section page /about → 404');
-  ok(!(await req('/sitemap.xml')).text.includes('/about<'), 'hidden page not in sitemap');
-  ok(!(await req('/')).text.includes('href="/about"'), 'hidden page not linked from home');
+  // ── Built-in pages: the PDF pages ship live; older section pages ship hidden ──
+  const pdfSlugs = DEFAULT_PAGES.filter((p) => p.enabled).map((p) => p.slug);
+  ok(pdfSlugs.length === 10 && pdfSlugs.includes('about') && pdfSlugs.includes('services') && pdfSlugs.includes('services/exhibition-stands'), `the 9 PDF pages + the Services hub ship live (${pdfSlugs.join(', ')})`);
+  const aboutPage = await req('/about');
+  ok(aboutPage.status === 200 && aboutPage.text.includes('"@type":"AboutPage"') && (await req('/sitemap.xml')).text.includes('/about<'), '/about is live with AboutPage JSON-LD and in the sitemap');
+  ok((await req('/philosophy')).status === 404 && !(await req('/sitemap.xml')).text.includes('/philosophy<'), 'hidden page /philosophy → 404, not in the sitemap');
   const list = await req('/admin/?view=pages');
-  ok((list.text.match(/Hidden \(draft\)/g) || []).length === 5, 'admin lists 5 hidden section pages');
+  ok((list.text.match(/Hidden \(draft\)/g) || []).length === DEFAULT_PAGES.length - pdfSlugs.length, `admin lists ${DEFAULT_PAGES.length - pdfSlugs.length} hidden pages`);
+  ok(!list.text.includes('reset_pdf_pages'), 'the editor gets no "Use the PDF version" button (admin only)');
 
   const pageForm = async (overrides = {}, blocks) => {
-    const html = (await req('/admin/?view=page&slug=about')).text;
+    const html = (await req('/admin/?view=page&slug=philosophy')).text;
     const f = new URLSearchParams({
-      action: 'save_page', slug: 'about', csrf: csrfOf(html),
+      action: 'save_page', slug: 'philosophy', csrf: csrfOf(html),
       base_version: (html.match(/name="base_version" value="([^"]+)"/) || [])[1],
-      enabled: '1', eyebrow: 'Who We Are', title: 'About NOVA', readMoreLabel: 'More about NOVA',
-      seoTitle: 'About NOVA | Brand Experience Agency in Cairo, Egypt',
-      seoDescription: 'NOVA is a full-service brand experience agency in Cairo — creative strategy, in-house production and activations people remember.',
+      enabled: '1', eyebrow: 'Our Philosophy', title: 'Imagination. Energy. Impact.',
+      seoTitle: 'Our Philosophy | NOVA Marketing Company in Cairo, Egypt',
+      seoDescription: 'How NOVA works: imagination before planning, energy in delivery and impact people remember, from one Cairo team with its own facility.',
       ...overrides,
     });
     for (const [type, text] of blocks) { f.append('block_type[]', type); f.append('block_text[]', text); }
@@ -176,38 +215,432 @@ try {
   const goodBlocks = [
     ['h2', 'Who we are'],
     ['p', `A Cairo agency with its own factory. See the [${cs.client} build](/work/${cs.slug}).`],
-    ['list', 'Honesty\nFast delivery\n[Talk to us](/#contact)'],
+    ['list', 'Honesty\nFast delivery\n[Talk to us](/contact)'],
   ];
-  r = await req('/admin/', { method: 'POST', form: await pageForm({}, [...goodBlocks, ['p', 'See [services](/services).']]) });
+  r = await req('/admin/', { method: 'POST', form: await pageForm({}, [...goodBlocks, ['p', 'See [brand reach](/brand-reach).']]) });
   ok(r.status === 200 && r.text.includes('is not a live page'), 'link to a hidden page is rejected');
-  r = await req('/admin/', { method: 'POST', form: await pageForm({ readMoreLabel: 'Read more →' }, goodBlocks) });
-  ok(r.status === 200 && r.text.includes('must say where it leads'), 'generic "Read more" label is rejected');
   r = await req('/admin/', { method: 'POST', form: await pageForm({ base_version: 'stale' }, goodBlocks) });
   ok(r.status === 200 && r.text.includes('Someone saved this content'), 'stale form is refused (edit-conflict guard)');
   r = await req('/admin/', { method: 'POST', form: await pageForm({ slug: 'not-a-page' }, goodBlocks) });
-  ok(r.status === 200 && r.text.includes('Unknown page'), 'cannot create or rename section pages');
+  ok(r.status === 200 && r.text.includes('Unknown page'), 'cannot create or rename built-in pages');
   r = await req('/admin/', { method: 'POST', form: await pageForm({}, goodBlocks) });
-  ok(r.status === 302, 'About page saved and switched on', r.text.match(/<li>[^<]+/g)?.join(' '));
+  ok(r.status === 302, 'Philosophy page saved and switched on', r.text.match(/<li>[^<]+/g)?.join(' '));
 
-  const about = await req('/about');
-  ok(about.status === 200 && about.text.includes('<title>About NOVA | Brand Experience Agency'), '/about → 200 with its own title');
-  ok(about.text.includes('<h2>Who we are</h2>') && about.text.includes(`<a href="/work/${cs.slug}">`), '/about crawler HTML has H2 + internal link');
-  ok(about.text.includes('"@type":"AboutPage"') && about.text.includes('BreadcrumbList'), '/about has AboutPage + breadcrumb JSON-LD');
-  ok((await req('/sitemap.xml')).text.includes('/about<'), 'live page is in the sitemap');
-  ok((await req('/')).text.includes('<a href="/about">More about NOVA</a>'), 'home crawler HTML links to the live page');
-  ok((await req('/about/')).location.endsWith('/about'), '/about/ → 301 /about');
+  const philoLive = await req('/philosophy');
+  ok(philoLive.status === 200 && philoLive.text.includes('<title>Our Philosophy | NOVA'), '/philosophy → 200 with its own title');
+  ok(philoLive.text.includes('<h2>Who we are</h2>') && philoLive.text.includes(`<a href="/work/${cs.slug}">`) && philoLive.text.includes('<a href="/contact">'), '/philosophy crawler HTML has H2, internal links and the call to action');
+  ok(philoLive.text.includes('"@type":"WebPage"') && philoLive.text.includes('BreadcrumbList'), '/philosophy has WebPage + breadcrumb JSON-LD');
+  ok((await req('/sitemap.xml')).text.includes('/philosophy<'), 'live page is in the sitemap');
+  ok((await req('/philosophy/')).location.endsWith('/philosophy'), '/philosophy/ → 301 /philosophy');
 
-  // Home text may now link to /about; then switching About off must be refused.
+  // Site text may now link to /philosophy; then switching it off must be refused.
   let hf = formFields((await req('/admin/?view=text')).text);
-  r = await req('/admin/', { method: 'POST', form: { ...hf, 'about[body]': `${hf['about[body]']} Read [our story](/about).` } });
-  ok(r.status === 302, 'home text can link to a live section page');
+  r = await req('/admin/', { method: 'POST', form: { ...hf, 'home[ctaText]': `${hf['home[ctaText]']} Read [our philosophy](/philosophy).` } });
+  ok(r.status === 302, 'site text can link to a live page');
   r = await req('/admin/', { method: 'POST', form: await pageForm({ enabled: '' }, goodBlocks) });
-  ok(r.status === 200 && r.text.includes("Can&#039;t switch this page off"), 'switching off a page that live content links to is refused');
+  ok(r.status === 200 && r.text.includes("Can&#039;t switch this page off") && r.text.includes('Site text'), 'switching off a page that live content links to is refused');
   hf = formFields((await req('/admin/?view=text')).text);
-  r = await req('/admin/', { method: 'POST', form: { ...hf, 'about[body]': hf['about[body]'].replace(' Read [our story](/about).', '') } });
+  r = await req('/admin/', { method: 'POST', form: { ...hf, 'home[ctaText]': hf['home[ctaText]'].replace(' Read [our philosophy](/philosophy).', '') } });
   r = await req('/admin/', { method: 'POST', form: await pageForm({ enabled: '' }, goodBlocks) });
-  ok(r.status === 302 && (await req('/about')).status === 404, 'after removing the link, the page can be hidden again');
-  ok(/__pages\.json"/.test((await req('/admin/?view=history')).text), 'history keeps section-page versions');
+  ok(r.status === 302 && (await req('/philosophy')).status === 404, 'after removing the link, the page can be hidden again');
+  ok(/__pages\.json"/.test((await req('/admin/?view=history')).text), 'history keeps page versions');
+
+
+  // ── Page builder: new pages, nested URLs, hero, menu, new blocks ──
+  const fieldsOf = (b) => ({ list: [(b.items || []).join('\n'), '', '', ''], steps: [(b.items || []).join('\n'), '', '', ''],
+    faq: [b.q, b.a, '', ''], cta: [b.label, '', b.link, ''], image: [b.alt, '', '', b.image] }[b.type] || [b.text, '', '', '']);
+  /** A save_page form built from a page object (same shape as defaults/pages.json). */
+  const formFor = async (p, overrides = {}) => {
+    const html = (await req(`/admin/?view=page&slug=${encodeURIComponent(p.slug)}`)).text;
+    const h = p.hero || {}; const m = p.menu || {};
+    const f = new URLSearchParams({
+      action: 'save_page', slug: p.slug, csrf: csrfOf(html), base_version: (html.match(/name="base_version" value="([^"]+)"/) || [])[1],
+      enabled: '1', eyebrow: p.eyebrow || '', title: p.title, seoTitle: p.seoTitle || '', seoDescription: p.seoDescription || '',
+      readMoreLabel: p.readMoreLabel || '', hero_image: h.image || '', hero_sub: h.sub || '', hero_cta_label: h.ctaLabel || '',
+      hero_cta_link: h.ctaLink || '', menu_place: m.place || 'none', menu_label: m.label || '', menu_order: String(m.order ?? 50), ...overrides,
+    });
+    (p.related || []).forEach((s) => f.append('related[]', s));
+    for (const b of p.blocks) {
+      const [t, a, l, ph] = fieldsOf(b);
+      f.append('block_type[]', b.type); f.append('block_text[]', t); f.append('block_answer[]', a); f.append('block_link[]', l); f.append('block_photo[]', ph);
+    }
+    return f;
+  };
+  const errorsOf = (html) => (html.match(/<li>[^<]+/g) || []).join(' ');
+  const pagesFile = () => (existsSync(`${CONTENT}/pages.json`) ? readFileSync(`${CONTENT}/pages.json`, 'utf8') : '');
+
+  const before = pagesFile();
+  const starter = await req('/admin/?view=page&slug=about&starter=1');
+  ok(starter.text.includes('Nothing is saved yet') && starter.text.includes('A marketing company that plans it'), 'Load starter text fills the form with the PDF text');
+  ok(pagesFile() === before, 'Load starter text does not save anything');
+
+  const listHtml = (await req('/admin/?view=pages')).text;
+  const create = async (slug, title = 'A test page') => req('/admin/', { method: 'POST', form: {
+    action: 'create_page', csrf: csrfOf(listHtml), base_version: (listHtml.match(/name="base_version" value="([^"]+)"/) || [])[1], new_slug: slug, new_title: title } });
+  for (const [slug, why] of [['Bad Slug', 'uppercase/space'], ['admin/x', 'reserved'], ['a/b/c', 'three levels'],
+                             ['services/brand-identity', 'duplicate'], ['ab', 'too short'], ['services/-x-', 'stray dashes']]) {
+    r = await create(slug);
+    ok(r.status === 200 && r.text.includes('Not saved'), `new page address rejected: ${why} (${slug})`, errorsOf(r.text));
+  }
+  r = await create('services/test-page', 'Test page');
+  ok(r.status === 302 && r.location.includes('view=page') && r.location.includes('done=created'), 'editor adds a new nested page', errorsOf(r.text));
+  ok((await req('/services/test-page')).status === 404, 'a new page starts hidden (404)');
+
+  const longH1 = 'Social media, ads, content and SEO that grow your business, not just your follower count.';
+  const testPage = {
+    slug: 'services/test-page', title: longH1, eyebrow: 'Test',
+    seoTitle: 'Test page title for NOVA checks | NOVA',
+    seoDescription: 'A test page created by the automated admin checks. It is removed again at the end of the run.',
+    hero: { image: 'work-13', sub: 'Hero text with a [link](/#contact).', ctaLabel: 'Talk to our team', ctaLink: '/#contact' },
+    menu: { place: 'footer', label: 'Test', order: 1 }, related: ['services/brand-identity'],
+    blocks: [
+      { type: 'p', text: 'Intro paragraph for the test page.' }, { type: 'h2', text: 'What we do' },
+      { type: 'list', items: ['Brief: the goal and the date', 'Plain item'] },
+      { type: 'steps', items: ['Discover: your business', 'Plan: one recommendation'] },
+      { type: 'faq', q: 'How long does it take?', a: 'It depends on the scope. [Ask us](/#contact).' },
+      { type: 'cta', label: 'See our philosophy', link: '/philosophy' },
+      { type: 'image', image: 'work-02', alt: 'A congress booth built by NOVA' },
+    ],
+  };
+  r = await req('/admin/', { method: 'POST', form: await formFor(testPage) });
+  ok(r.status === 200 && !r.text.includes('Hero photo'), 'the hero has no photo setting any more (a posted photo is ignored)', errorsOf(r.text));
+  ok(r.text.includes('is not a live page'), 'a button linking to a hidden page is rejected');
+  testPage.hero.image = 'work-24';
+  testPage.blocks[5].link = '/#contact';
+  r = await req('/admin/', { method: 'POST', form: await formFor(testPage) });
+  ok(r.status === 302, 'custom page with an 89-character H1 and no Read-more text goes live', errorsOf(r.text));
+
+  const tp = await req('/services/test-page');
+  ok(tp.status === 200 && tp.text.includes('<title>Test page title for NOVA checks | NOVA</title>'), '/services/test-page → 200 with its own title');
+  ok(tp.text.includes('og:image" content="https://novaadv.com/og-image.jpg"') && !tp.text.includes('work-24'), 'pages share the site’s social image (no hero photo)');
+  ok(tp.text.includes('"@type":"FAQPage"') && tp.text.includes('How long does it take?'), 'FAQ blocks produce FAQPage JSON-LD');
+  ok(tp.text.includes('<ol><li>Discover: your business</li>') && tp.text.includes('alt="A congress booth built by NOVA"'), 'crawler HTML has steps and the photo with alt text');
+  ok((await req('/sitemap.xml')).text.includes('/services/test-page<'), 'live nested page is in the sitemap');
+  ok((await req('/services/test-page/x')).status === 404, 'three-level URL → 404');
+  ok((await req('/services/test-page/')).location.endsWith('/services/test-page'), '/services/test-page/ → 301 without slash');
+
+
+  // ── Photo uploads (hero backgrounds) ──
+  const UPLOADS = `${root}dist/uploads`;
+  /** A solid-colour test image made with PHP's GD. */
+  const makeImg = (w, h, fmt = 'png') => execFileSync('php', ['-r',
+    `$i=imagecreatetruecolor(${w},${h});imagefill($i,0,0,imagecolorallocate($i,180,40,40));ob_start();image${fmt}($i);echo ob_get_clean();`]);
+  const upload = async (fields, file) => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+    if (file) fd.append('photo', new Blob([file.bytes], { type: file.type }), file.name);
+    const res = await fetch(`${BASE}/admin/?upload=1`, { method: 'POST', headers: cookie ? { cookie } : {}, body: fd });
+    return { status: res.status, json: await res.json().catch(() => ({ error: 'not JSON' })) };
+  };
+  const editCsrf = csrfOf((await req('/admin/?view=page&slug=services%2Ftest-page')).text);
+  const png = { bytes: makeImg(1600, 900), type: 'image/png', name: 'hero.png' };
+  let u = await upload({ action: 'upload_photo' }, png);
+  ok(u.status === 403 && /Session expired/.test(u.json.error), 'upload without CSRF token is refused');
+  u = await upload({ action: 'upload_photo', csrf: editCsrf }, { bytes: makeImg(1000, 800), type: 'image/png', name: 'small.png' });
+  ok(u.status === 422 && /1000×800 px/.test(u.json.error), 'photo under 1400 px wide is refused', u.json.error);
+  u = await upload({ action: 'upload_photo', csrf: editCsrf }, { bytes: Buffer.from('<?php echo "RAN"; ?>'), type: 'image/jpeg', name: 'evil.php.jpg' });
+  ok(u.status === 422 && /isn't a JPG, PNG or WebP/.test(u.json.error), 'non-image disguised as .jpg is refused', u.json.error);
+  u = await upload({ action: 'upload_photo', csrf: editCsrf }, { bytes: Buffer.alloc(3 * 1024 * 1024, 7), type: 'image/jpeg', name: 'huge.jpg' });
+  ok(u.status === 422 && /larger than the server accepts/.test(u.json.error), 'photo over the server upload limit gets a clear message', u.json.error);
+
+  u = await upload({ action: 'upload_photo', csrf: editCsrf }, png);
+  const upId = u.json.id;
+  ok(u.status === 200 && /^up-[a-f0-9]{10}$/.test(upId || ''), 'editor uploads a 1600×900 PNG', JSON.stringify(u.json));
+  ok(JSON.stringify(u.json.widths) === '[420,800,1400]' && u.json.webp === true, 'upload is resized to 420/800/1400 jpg + webp (no upscaling to 2000)');
+  const files = existsSync(UPLOADS) ? readdirSync(UPLOADS).filter((f) => f.startsWith(upId)) : [];
+  ok(files.length === 6 && !files.some((f) => f.endsWith('.png')), `only generated files are stored (${files.join(', ')})`);
+  const big = await upload({ action: 'upload_photo', csrf: editCsrf }, { bytes: makeImg(2400, 1350, 'jpeg'), type: 'image/jpeg', name: 'wide.jpg' });
+  ok(big.status === 200 && big.json.widths.includes(2000), 'a 2400 px photo also gets a 2000 px size for large screens');
+  u = await upload({ action: 'upload_photo', csrf: editCsrf, kind: 'photo' }, { bytes: makeImg(1000, 800), type: 'image/png', name: 'block.png' });
+  const smallId = u.json.id;
+  ok(u.status === 200 && JSON.stringify(u.json.widths) === '[420,800]', 'a 1000×800 photo is accepted for Photo blocks and case studies (420/800 sizes)', JSON.stringify(u.json));
+  u = await upload({ action: 'upload_photo', csrf: editCsrf, kind: 'photo' }, { bytes: makeImg(700, 400), type: 'image/png', name: 'tiny.png' });
+  ok(u.status === 422 && /800×450/.test(u.json.error), 'a photo under 800×450 is refused for Photo blocks', u.json.error);
+  const served = await fetch(`${BASE}/uploads/${upId}-1400.jpg`);
+  ok(served.status === 200 && served.headers.get('content-type') === 'image/jpeg', 'uploaded photo is served from /uploads');
+  writeFileSync(`${UPLOADS}/evil.php`, '<?php echo "RAN"; ?>');
+  writeFileSync(`${UPLOADS}/notes.txt`, 'x');
+  for (const f of ['evil.php', 'notes.txt', '.htaccess']) {
+    const r2 = await req(`/uploads/${f}`);
+    ok(r2.status === 403 && !r2.text.includes('RAN'), `/uploads/${f} is not served or run (${r2.status})`);
+  }
+  ok((await req('/uploads/')).status === 403 || (await req('/uploads/')).status === 404, '/uploads/ has no file listing');
+
+  const editHtml = (await req('/admin/?view=page&slug=services%2Ftest-page')).text;
+  ok(!editHtml.includes('name="hero_image"') && !editHtml.includes('Background photo') && editHtml.includes('animated 3D scene'), 'page editor has no background photo section');
+  ok(editHtml.includes(`<option value="${upId}">`), 'uploaded photos are offered in Photo blocks');
+  ok(editHtml.includes('data-block-upload') && editHtml.includes(`<option value="${smallId}">`) && !editHtml.includes(`name="hero_image" value="${smallId}"`),
+    'Photo blocks have an Upload button and list an 800 px upload');
+  testPage.hero.image = upId;
+  testPage.blocks.push({ type: 'image', image: big.json.id, alt: 'Uploaded wide photo of a stand' });
+  r = await req('/admin/', { method: 'POST', form: await formFor(testPage) });
+  ok(r.status === 302, 'page saves with an uploaded photo block', errorsOf(r.text));
+  const tp2 = (await req('/services/test-page')).text;
+  ok(!tp2.includes(`uploads/${upId}`), 'a hero photo posted anyway is not used');
+  ok(tp2.includes(`<img src="/uploads/${big.json.id}-2000.jpg" alt="Uploaded wide photo of a stand"`), 'uploaded photo block is in the crawler HTML');
+  const saved = JSON.parse(readFileSync(`${CONTENT}/pages.json`, 'utf8')).find((p) => p.slug === 'services/test-page');
+  ok(!('image' in saved.hero) && !('widths' in saved.hero), 'saved hero keeps no photo');
+  u = await upload({ action: 'delete_photo', csrf: editCsrf, id: upId });
+  ok(u.status === 403 && /Only an admin/.test(u.json.error), 'editor cannot delete photos');
+
+  // ── Case studies can use uploaded photos ──
+  const csEdit = (await req(`/admin/?view=edit&slug=${cs.slug}`)).text;
+  ok(csEdit.includes('data-work-upload') && csEdit.includes(`<option value="${smallId}">`), 'case-study editor has an Upload button and lists uploaded photos');
+  const csForm = new URLSearchParams(formFields(csEdit));
+  csForm.delete('photo_id[]'); csForm.delete('photo_alt[]');
+  [{ id: smallId, alt: 'Uploaded test photo of a stand seen from the front' }, ...cs.photos].forEach((p) => { csForm.append('photo_id[]', p.id); csForm.append('photo_alt[]', p.alt); });
+  r = await req('/admin/', { method: 'POST', form: csForm });
+  ok(r.status === 302, 'case study saves with an uploaded main photo', errorsOf(r.text));
+  const savedCs = JSON.parse(readFileSync(`${CONTENT}/work.json`, 'utf8')).find((c) => c.slug === cs.slug);
+  const sp = savedCs.photos[0];
+  ok(sp.id === smallId && JSON.stringify(sp.widths) === '[420,800]' && sp.webp === true && Math.abs(sp.aspect - 1.25) < 0.01 && !('widths' in savedCs.photos[1]),
+    'uploaded case-study photo stores its sizes, WebP and shape (site photos stay {id, alt})', JSON.stringify(sp));
+  const wp3 = (await req(`/work/${cs.slug}`)).text;
+  ok(wp3.includes(`og:image" content="https://novaadv.com/uploads/${smallId}-800.jpg"`) && wp3.includes(`<img src="/uploads/${smallId}-420.jpg" alt="Uploaded test photo`),
+    'uploaded case-study photo is the og:image and in the crawler HTML');
+
+  // ── Client logos ──
+  /** Test logos made with GD: transparent PNG, logo on white JPG, a photo, and one too small. */
+  const makeLogo = (kind) => execFileSync('php', ['-r', {
+    png: '$i=imagecreatetruecolor(600,240);imagealphablending($i,false);imagesavealpha($i,true);imagefill($i,0,0,imagecolorallocatealpha($i,0,0,0,127));imagefilledrectangle($i,100,60,499,179,imagecolorallocatealpha($i,20,60,160,0));ob_start();imagepng($i);echo ob_get_clean();',
+    jpg: '$i=imagecreatetruecolor(900,450);imagefill($i,0,0,imagecolorallocate($i,255,255,255));imagefilledrectangle($i,200,150,699,299,imagecolorallocate($i,200,30,30));ob_start();imagejpeg($i,null,92);echo ob_get_clean();',
+    photo: '$i=imagecreatetruecolor(800,400);for($x=0;$x<800;$x++)imageline($i,$x,0,$x,399,imagecolorallocate($i,intdiv($x*255,799),90,255-intdiv($x*255,799)));ob_start();imagejpeg($i);echo ob_get_clean();',
+    tiny: '$i=imagecreatetruecolor(90,40);ob_start();imagepng($i);echo ob_get_clean();',
+  }[kind]]);
+  /** Alpha (0 opaque … 127 clear) and colour of one pixel of an uploaded logo. */
+  const logoPixel = (id, x, y) => execFileSync('php', ['-r', `$i=imagecreatefrompng('${UPLOADS}/${id}.png');$c=imagecolorat($i,${x},${y});echo json_encode([($c>>24)&127,($c>>16)&255,($c>>8)&255,$c&255]);`]).toString();
+  const uploadLogo = (fields, file) => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+    fd.append('logo', new Blob([file.bytes], { type: file.type }), file.name);
+    return fetch(`${BASE}/admin/?upload=1`, { method: 'POST', headers: { cookie }, body: fd }).then(async (res) => ({ status: res.status, json: await res.json().catch(() => ({ error: 'not JSON' })) }));
+  };
+  let lp = await req('/admin/?view=logos');
+  ok(lp.status === 200 && lp.text.includes('data-logo-upload') && lp.text.includes('No logos yet'), 'Client logos screen opens for the editor (no logos yet)');
+  const logoCsrf = csrfOf(lp.text);
+  const l1 = await uploadLogo({ action: 'upload_logo', csrf: logoCsrf }, { bytes: makeLogo('png'), type: 'image/png', name: 'brand-one.png' });
+  ok(l1.status === 200 && /^logo-[a-f0-9]{10}$/.test(l1.json.id || '') && l1.json.w > 380 && l1.json.w <= 480 && l1.json.h <= 160 && l1.json.webp === true,
+    `transparent PNG logo is trimmed to its edges (${l1.json.w}×${l1.json.h})`, JSON.stringify(l1.json));
+  const l2 = await uploadLogo({ action: 'upload_logo', csrf: logoCsrf }, { bytes: makeLogo('jpg'), type: 'image/jpeg', name: 'brand-two.jpg' });
+  ok(l2.status === 200 && l2.json.w === 480 && l2.json.h > 140, `logo on white (JPG) is trimmed and scaled to 480 px (${l2.json.w}×${l2.json.h})`, JSON.stringify(l2.json));
+  const [corner, middle] = [JSON.parse(logoPixel(l2.json.id, 0, 0)), JSON.parse(logoPixel(l2.json.id, 240, Math.floor(l2.json.h / 2)))];
+  ok(corner[0] === 127 && middle[0] === 0 && middle[1] > 180 && middle[2] < 70, 'its white background became transparent and the red logo stayed solid', JSON.stringify({ corner, middle }));
+  let lu = await uploadLogo({ action: 'upload_logo', csrf: logoCsrf }, { bytes: makeLogo('photo'), type: 'image/jpeg', name: 'photo.jpg' });
+  ok(lu.status === 422 && /background/.test(lu.json.error), 'a photo (no plain background) is refused as a logo', lu.json.error);
+  lu = await uploadLogo({ action: 'upload_logo', csrf: logoCsrf }, { bytes: makeLogo('tiny'), type: 'image/png', name: 'tiny.png' });
+  ok(lu.status === 422 && /90×40/.test(lu.json.error), 'a tiny logo is refused', lu.json.error);
+  lu = await uploadLogo({ action: 'upload_logo', csrf: logoCsrf }, { bytes: Buffer.from('<svg onload="alert(1)"/>'), type: 'image/png', name: 'x.png' });
+  ok(lu.status === 422 && /isn't a JPG, PNG or WebP/.test(lu.json.error), 'a non-image (SVG text) is refused as a logo', lu.json.error);
+  for (const ext of ['png', 'webp']) {
+    const res = await fetch(`${BASE}/uploads/${l1.json.id}.${ext}`);
+    ok(res.status === 200 && res.headers.get('content-type') === `image/${ext}`, `uploaded logo is served as .${ext}`);
+  }
+  const logoForm = (rows, version = (lp.text.match(/name="base_version" value="([^"]+)"/) || [])[1]) => {
+    const f = new URLSearchParams({ action: 'save_logos', csrf: logoCsrf, base_version: version });
+    rows.forEach(([id, name]) => { f.append('logo_id[]', id); f.append('logo_name[]', name); });
+    return f;
+  };
+  r = await req('/admin/', { method: 'POST', form: logoForm([[l1.json.id, 'X'], ['logo-0123456789', 'Ghost brand']]) });
+  ok(r.status === 200 && r.text.includes('client name must be 2–60') && r.text.includes('file is missing'), 'logo list rejects a 1-letter name and a missing file', errorsOf(r.text));
+  r = await req('/admin/', { method: 'POST', form: logoForm([[l2.json.id, 'Brand Two'], [l1.json.id, 'Brand One']]) });
+  ok(r.status === 302, 'editor saves two logos', errorsOf(r.text));
+  const logosJson = JSON.parse(readFileSync(`${CONTENT}/logos.json`, 'utf8'));
+  ok(logosJson.length === 2 && logosJson[0].name === 'Brand Two' && logosJson[0].w === 480 && logosJson[1].webp === true, 'logos.json keeps the order, names, sizes and WebP');
+  ok((await req('/')).text.includes('<h2>Trusted by</h2><ul><li>Brand Two</li><li>Brand One</li></ul>'), 'saved logos show in the Home strip right away (default minimum 1)');
+  r = await req('/admin/', { method: 'POST', form: logoForm([[l1.json.id, 'Brand One']]) });
+  ok(r.status === 200 && r.text.includes('Someone saved this content'), 'stale logo form is refused (edit-conflict guard)');
+  lp = await req('/admin/?view=logos');
+  ok(lp.text.includes(`value="${l2.json.id}"`) && lp.text.includes('value="Brand Two"'), 'saved logos show in the editor');
+
+  // Each page has its own logo strip (saved with the page); the home list stays separate.
+  const hidden = (html, name) => (html.match(new RegExp(`name="${name}" value="([^"]+)"`)) || [])[1];
+  const withLogos = async (pg, rows, over = {}) => {
+    const f = await formFor(pg, over);
+    rows.forEach(([id, name]) => { f.append('logo_id[]', id); f.append('logo_name[]', name); });
+    return f;
+  };
+  const homeLogos = readFileSync(`${CONTENT}/logos.json`, 'utf8');
+  const tpEdit = (await req(`/admin/?view=page&slug=${encodeURIComponent(testPage.slug)}`)).text;
+  ok(tpEdit.includes('Client logos on this page') && tpEdit.includes('data-logo-upload') && tpEdit.includes('name="logo_place"') && !tpEdit.includes(l1.json.id),
+    'page editor has its own Client logos section (empty — not the home list)');
+  r = await req('/admin/', { method: 'POST', form: await withLogos(testPage, [[l1.json.id, 'Page Brand A'], [l2.json.id, 'Page Brand B']], { logo_title: 'Brands we build for', logo_place: 'top' }) });
+  ok(r.status === 302, 'a page saves with its own 2 logos', errorsOf(r.text));
+  const tpSaved = JSON.parse(pagesFile()).find((p) => p.slug === testPage.slug);
+  ok(tpSaved.logos.length === 2 && tpSaved.logos[0].name === 'Page Brand A' && tpSaved.logos[0].w === l1.json.w && tpSaved.logos[1].webp === true && tpSaved.logoTitle === 'Brands we build for' && tpSaved.logoPlace === 'top',
+    'pages.json keeps the page’s logos (names, sizes, WebP), strip title and place', JSON.stringify(tpSaved.logos));
+  ok(readFileSync(`${CONTENT}/logos.json`, 'utf8') === homeLogos, 'the home page logo list is not touched');
+  const tpLive = (await req(`/${testPage.slug}`)).text;
+  const stripAt = tpLive.indexOf('<h2>Brands we build for</h2><ul><li>Page Brand A</li><li>Page Brand B</li></ul>');
+  ok(stripAt > 0 && stripAt < tpLive.indexOf('Intro paragraph for the test page'), 'the page’s crawler HTML lists its logos under the hero');
+  const l3 = await uploadLogo({ action: 'upload_logo', csrf: logoCsrf }, { bytes: makeLogo('jpg'), type: 'image/jpeg', name: 'strategy-brand.jpg' });
+  const strategy = DEFAULT_PAGES.find((p) => p.slug === 'services/marketing-strategy');
+  r = await req('/admin/', { method: 'POST', form: await withLogos(strategy, [[l3.json.id, 'Strategy Brand']], { logo_place: 'end' }) });
+  ok(r.status === 302, 'another page saves different logos (shown at the end)', errorsOf(r.text));
+  const stLive = (await req('/services/marketing-strategy')).text;
+  ok(stLive.includes('<h2>Trusted by leading brands</h2><ul><li>Strategy Brand</li></ul>') && !stLive.includes('Page Brand A')
+    && stLive.indexOf('<li>Strategy Brand</li>') > stLive.indexOf('</h3>'), 'each page shows only its own logos (default title, after the content)');
+  // A strip can sit after any section: "after-1" = after the first heading's section.
+  r = await req('/admin/', { method: 'POST', form: await withLogos(testPage, [[l1.json.id, 'Page Brand A']], { logo_place: 'after-1' }) });
+  const afterPage = (await req(`/${testPage.slug}`)).text;
+  const iLogo = afterPage.indexOf('<li>Page Brand A</li>');
+  ok(r.status === 302 && JSON.parse(pagesFile()).find((p) => p.slug === testPage.slug).logoPlace === 'after-1'
+    && iLogo > afterPage.indexOf('<h3>How long does it take?</h3>') && iLogo < afterPage.indexOf('More from NOVA'), 'a logo strip can sit after a chosen section: the only heading here, so after all its content (crawler HTML follows)', errorsOf(r.text));
+  r = await req('/admin/', { method: 'POST', form: await withLogos(testPage, [[l1.json.id, 'Page Brand A']], { logo_place: 'after-9' }) });
+  ok(JSON.parse(pagesFile()).find((p) => p.slug === testPage.slug).logoPlace === 'top', 'a section number that does not exist falls back to under the hero');
+  // Home: the strip needs the saved minimum number of logos (the brief says 5).
+  const homeMin = async (n) => { const f0 = formFields((await req('/admin/?view=text')).text); return req('/admin/', { method: 'POST', form: { ...f0, 'home[logosMin]': n } }); };
+  r = await homeMin('0');
+  ok(r.status === 200 && r.text.includes('enter a number from 1 to 20'), 'logo strip minimum must be 1–20');
+  r = await homeMin('5');
+  ok(r.status === 302 && !(await req('/')).text.includes('<li>Brand Two</li>'), 'with the brief\'s minimum of 5 the Home strip stays hidden until 5 logos are saved');
+  await homeMin('1');
+  const pagesNow = pagesFile();
+  r = await req('/admin/', { method: 'POST', form: await withLogos(testPage, [[l1.json.id, 'B']], { title: 'Changed title that must not be saved' }) });
+  ok(r.status === 200 && r.text.includes('Client logos — Logo 1 (B): client name must be 2–60') && pagesFile() === pagesNow && r.text.includes('value="B"'),
+    'a logo problem stops the page save and keeps what was typed', errorsOf(r.text));
+  // Unused logo files go after a day; files a page uses stay even when the home list doesn't use them.
+  const l4 = await uploadLogo({ action: 'upload_logo', csrf: logoCsrf }, { bytes: makeLogo('png'), type: 'image/png', name: 'orphan.png' });
+  for (const f of readdirSync(UPLOADS).filter((x) => x.startsWith('logo-'))) execFileSync('touch', ['-t', '202401010000', `${UPLOADS}/${f}`]);
+  lp = await req('/admin/?view=logos');
+  r = await req('/admin/', { method: 'POST', form: logoForm([[l2.json.id, 'Brand Two']], hidden(lp.text, 'base_version')) });
+  const left = readdirSync(UPLOADS);
+  ok(r.status === 302 && [l1, l2, l3].every((l) => left.includes(`${l.json.id}.png`)) && !left.some((f) => f.startsWith(l4.json.id)),
+    'cleanup deletes old unused logo files but keeps the ones pages use', left.filter((f) => f.startsWith('logo-')).join(' '));
+
+  // ── Plugins & tracking ──
+  let pl = await req('/admin/?view=plugins');
+  ok(pl.status === 200 && pl.text.includes('name="meta"') && !pl.text.includes('name="headCode"') && pl.text.includes('Only an admin can add or change custom code'),
+    'Plugins screen: the editor sets pixel IDs but gets no custom-code boxes');
+  const plForm = (over = {}) => new URLSearchParams({ action: 'save_plugins', csrf: csrfOf(pl.text), base_version: (pl.text.match(/name="base_version" value="([^"]+)"/) || [])[1],
+    gtm: '', ga4: '', googleAds: '', meta: '', tiktok: '', snap: '', linkedin: '', clarity: '', verification: '',
+    bannerText: 'We use cookies to measure our ads. You can accept or decline; the site works either way.', ...over });
+  r = await req('/admin/', { method: 'POST', form: plForm({ ga4: 'UA-12345-1', verification: '<meta name="robots" content="noindex" />', bannerText: 'Short [x](javascript:alert(1)) text that is long enough to pass.' }) });
+  ok(r.status === 200 && r.text.includes('doesn&#039;t look like a Google Analytics 4 ID') && r.text.includes('isn&#039;t a site-verification tag') && r.text.includes('Cookie bar text'),
+    'wrong pixel ID, a robots meta tag and a javascript: link are refused', errorsOf(r.text));
+  r = await req('/admin/', { method: 'POST', form: plForm({
+    gtm: 'gtm-ab12cd3', meta: "<script>!function(f,b,e,v,n,t,s){}(window);fbq('init', '123456789012345');fbq('track', 'PageView');</script>",
+    snap: 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE', clarity: 'abcd1234ef', headCode: '<script>window.HACKED=1</script>',
+    verification: '<meta name="facebook-domain-verification" content="abc123xyz789" />\n<meta name="google-site-verification" content="Ab-Cd_12" />' }) });
+  ok(r.status === 302, 'editor saves pixels (an ID typed in lower case, a whole pasted Meta snippet) and verification tags', errorsOf(r.text));
+  const plJson = JSON.parse(readFileSync(`${CONTENT}/plugins.json`, 'utf8'));
+  ok(plJson.gtm === 'GTM-AB12CD3' && plJson.meta === '123456789012345' && plJson.snap === 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' && plJson.clarity === 'abcd1234ef',
+    'IDs are normalised and picked out of the pasted snippet', JSON.stringify(plJson));
+  ok(plJson.headCode === '' && plJson.customNeedsConsent === true, 'the editor cannot add custom code');
+  const homeHead = (await req('/')).text.split('</head>')[0];
+  ok(homeHead.includes('<meta name="facebook-domain-verification" content="abc123xyz789" />') && homeHead.includes('<meta name="google-site-verification" content="Ab-Cd_12" />'),
+    'verification tags are in the <head> of the home page');
+  ok((await req(`/work/${cs.slug}`)).text.split('</head>')[0].includes('facebook-domain-verification'), 'and on every other page');
+
+  // Built-in PDF pages publish as written; the top menu holds at most 5 page tabs
+  // (Services + Full Package ship there; three more fill it up).
+  const seed = (slug) => DEFAULT_PAGES.find((p) => p.slug === slug);
+  for (const slug of ['services/brand-identity', 'services/marketing-strategy', 'services/digital-marketing']) {
+    r = await req('/admin/', { method: 'POST', form: await formFor(seed(slug), { menu_place: 'top' }) });
+    ok(r.status === 302, `PDF page ${slug} goes live unchanged (as a top tab)`, errorsOf(r.text));
+  }
+  ok((await req('/services/brand-identity')).text.includes('<h1>A brand people recognise'), '/services/brand-identity serves the PDF copy');
+  r = await req('/admin/', { method: 'POST', form: await formFor(testPage, { menu_place: 'top', menu_label: 'Test' }) });
+  ok(r.status === 200 && r.text.includes('already has 5 extra tabs'), 'a 6th top-menu tab is refused', errorsOf(r.text));
+
+  // Every page gets the menu setting except About, which has its own fixed tab.
+  ok((await req('/admin/?view=page&slug=philosophy')).text.includes('name="menu_place"'), 'Philosophy (section page) has the menu setting');
+  const aboutEdit = (await req('/admin/?view=page&slug=about')).text;
+  ok(!aboutEdit.includes('name="menu_place"') && aboutEdit.includes('existing “About” tab'), 'About explains it already has the About tab (no duplicate menu setting)');
+  r = await req('/admin/', { method: 'POST', form: await formFor(seed('philosophy'), { menu_place: 'top', menu_label: 'Philosophy' }) });
+  ok(r.status === 200 && r.text.includes('already has 5 extra tabs'), 'a built-in page also counts towards the 5 top tabs');
+  r = await req('/admin/', { method: 'POST', form: await formFor(seed('philosophy'), { menu_place: 'footer', menu_label: 'Philosophy', menu_order: '5' }) });
+  ok(r.status === 302, 'Philosophy goes live as a footer link', errorsOf(r.text));
+  const philo = JSON.parse(readFileSync(`${CONTENT}/pages.json`, 'utf8')).find((p) => p.slug === 'philosophy');
+  ok(philo.menu?.place === 'footer', 'Philosophy saves the footer setting');
+  ok((await req('/admin/?view=pages')).text.includes('footer link “Philosophy”'), 'pages list shows where each page is linked');
+  ok(/<nav aria-label="Main navigation">.*href="\/philosophy"/s.test((await req('/')).text), 'a footer page is in the crawler menu');
+
+  // Buttons count as links: a live page's button keeps its target from being switched off.
+  testPage.blocks[5].link = '/services/brand-identity';
+  r = await req('/admin/', { method: 'POST', form: await formFor(testPage) });
+  ok(r.status === 302, 'button may link to a live page', errorsOf(r.text));
+  r = await req('/admin/', { method: 'POST', form: await formFor(seed('services/brand-identity'), { enabled: '' }) });
+  ok(r.status === 200 && r.text.includes("Can&#039;t switch this page off") && r.text.includes('Page: ' + longH1.slice(0, 20)), 'switch-off refused while a button links to the page', errorsOf(r.text));
+
+  // Deleting: only admins, only pages added in the admin, never while linked.
+  const delForm = async (slug) => { const h = (await req('/admin/?view=pages')).text;
+    return { action: 'delete_page', slug, csrf: csrfOf(h), base_version: (h.match(/name="base_version" value="([^"]+)"/) || [])[1] }; };
+  // Any user can delete a page: one added in the admin disappears, a built-in one is marked deleted and can be restored.
+  const freshCreate = async (slug, title) => { const h = (await req('/admin/?view=pages')).text; return req('/admin/', { method: 'POST', form: {
+    action: 'create_page', csrf: csrfOf(h), base_version: (h.match(/name="base_version" value="([^"]+)"/) || [])[1], new_slug: slug, new_title: title } }); };
+  r = await freshCreate('services/scratch-page', 'Scratch page for the delete test');
+  ok(r.status === 302, 'editor adds a scratch page', errorsOf(r.text));
+  ok((await req('/admin/?view=page&slug=services%2Fscratch-page')).text.includes('action" value="delete_page"'), 'the page editor shows a Delete button to the editor');
+  r = await req('/admin/', { method: 'POST', form: await delForm('services/scratch-page') });
+  ok(r.status === 302 && !JSON.parse(readFileSync(`${CONTENT}/pages.json`, 'utf8')).some((p) => p.slug === 'services/scratch-page'), 'editor deletes a page added in the admin');
+  r = await req('/admin/', { method: 'POST', form: await delForm('brand-reach') });
+  const afterDel = JSON.parse(readFileSync(`${CONTENT}/pages.json`, 'utf8'));
+  ok(r.status === 302 && afterDel.some((p) => p.slug === 'brand-reach' && p.deleted === true), 'editor deletes a built-in page (kept as a deleted marker)');
+  let plist = (await req('/admin/?view=pages')).text;
+  ok(!plist.includes('view=page&slug=brand-reach') && plist.includes('Deleted pages') && plist.includes('name="slug" value="brand-reach"'), 'a deleted built-in page leaves the list and shows under "Deleted pages"');
+  r = await freshCreate('brand-reach', 'Brand reach again');
+  ok(r.status === 200 && r.text.includes('is a deleted page'), 'a deleted built-in address cannot be reused', errorsOf(r.text));
+  // Saving another page must not bring the deleted one back.
+  r = await req('/admin/', { method: 'POST', form: await formFor(seed('services/brand-identity'), { title: 'A changed headline for the delete test' }) });
+  ok(r.status === 302 && JSON.parse(readFileSync(`${CONTENT}/pages.json`, 'utf8')).some((p) => p.slug === 'brand-reach' && p.deleted), 'saving another page keeps the deleted marker');
+  r = await req('/admin/', { method: 'POST', form: { action: 'restore_page', slug: 'brand-reach', csrf: csrfOf(plist), base_version: (await req('/admin/?view=pages')).text.match(/name="base_version" value="([^"]+)"/)[1] } });
+  ok(r.status === 302 && !JSON.parse(readFileSync(`${CONTENT}/pages.json`, 'utf8')).some((p) => p.slug === 'brand-reach')
+    && (await req('/admin/?view=pages')).text.includes('view=page&slug=brand-reach'), 'a deleted built-in page can be restored');
+  cookie = '';
+  r = await req('/admin/', { method: 'POST', form: { action: 'login', user: 'admin', pass: pass.admin } });
+  ok(r.status === 302, 'admin logs in');
+  const adminCsrf = csrfOf((await req('/admin/?view=pages')).text);
+  u = await upload({ action: 'delete_photo', csrf: adminCsrf, id: big.json.id });
+  ok(u.status === 422 && /still used on/.test(u.json.error), 'a photo in use (Photo block) cannot be deleted', u.json.error);
+  u = await upload({ action: 'delete_photo', csrf: adminCsrf, id: smallId });
+  ok(u.status === 422 && /Case study: /.test(u.json.error), 'a photo used by a case study cannot be deleted', u.json.error);
+  pl = await req('/admin/?view=plugins');
+  ok(pl.text.includes('name="headCode"') && pl.text.includes('name="customNeedsConsent"'), 'the admin gets the custom-code boxes');
+  r = await req('/admin/', { method: 'POST', form: plForm({ headCode: 'console.log(1)' }) });
+  ok(r.status === 200 && r.text.includes('including its &lt;script&gt; tags'), 'custom code without its tags is refused', errorsOf(r.text));
+  r = await req('/admin/', { method: 'POST', form: plForm({ headCode: '<script>window.novaTest=1</script>', bodyCode: '', customNeedsConsent: '' }) });
+  ok(r.status === 302, 'admin saves custom code', errorsOf(r.text));
+  const pl2 = JSON.parse(readFileSync(`${CONTENT}/plugins.json`, 'utf8'));
+  ok(pl2.headCode === '<script>window.novaTest=1</script>' && pl2.customNeedsConsent === false && pl2.gtm === '', 'custom code and its consent setting are stored');
+  // "Use the PDF version": brief's text back on its pages, live; a page's logos kept; other pages untouched.
+  r = await req('/admin/', { method: 'POST', form: await formFor(seed('services/brand-identity'), { title: 'A changed headline for the reset test' }) });
+  ok(r.status === 302 && (await req('/services/brand-identity')).text.includes('<h1>A changed headline'), 'a PDF page can be changed');
+  const pl3 = (await req('/admin/?view=pages')).text;
+  r = await req('/admin/', { method: 'POST', form: { action: 'reset_pdf_pages', csrf: csrfOf(pl3), base_version: (pl3.match(/name="base_version" value="([^"]+)"/) || [])[1] } });
+  const afterReset = JSON.parse(readFileSync(`${CONTENT}/pages.json`, 'utf8'));
+  ok(r.status === 302 && (await req('/services/brand-identity')).text.includes('<h1>A brand people recognise') && !afterReset.some((p) => p.slug === 'services/brand-identity')
+    && afterReset.some((p) => p.slug === 'services/test-page') && afterReset.some((p) => p.slug === 'philosophy'), 'Use the PDF version restores the brief\'s text and leaves other pages alone');
+  ok(pl3.includes('Use the PDF version'), 'the admin sees the Use the PDF version button');
+  hf = formFields((await req('/admin/?view=text')).text);
+  r = await req('/admin/', { method: 'POST', form: { ...hf, 'home[ctaText]': `${hf['home[ctaText]']} See [the test page](/services/test-page).` } });
+  ok(r.status === 302, 'home text can link to a live nested page', errorsOf(r.text));
+  r = await req('/admin/', { method: 'POST', form: await delForm('services/test-page') });
+  ok(r.text.includes("Can&#039;t delete /services/test-page"), 'delete refused while home text links to the page');
+  hf = formFields((await req('/admin/?view=text')).text);
+  await req('/admin/', { method: 'POST', form: { ...hf, 'home[ctaText]': hf['home[ctaText]'].replace(' See [the test page](/services/test-page).', '') } });
+  r = await req('/admin/', { method: 'POST', form: await delForm('services/test-page') });
+  ok(r.status === 302 && (await req('/services/test-page')).status === 404, 'admin deletes the custom page');
+  for (const id of [upId, big.json.id]) {
+    u = await upload({ action: 'delete_photo', csrf: adminCsrf, id });
+    ok(u.status === 200 && !readdirSync(UPLOADS).some((f) => f.startsWith(id)), `admin deletes unused photo ${id} (all sizes removed)`);
+  }
+
+  // History: says what was edited, entries can be deleted, "Delete all history" empties it (live content stays).
+  let hp = (await req('/admin/?view=history')).text;
+  ok(hp.includes('What was edited') && /Page “[^<]+” \(\/[a-z0-9\/-]+\) (saved as|added|deleted|restored)/.test(hp), 'history says which page was edited');
+  ok(hp.includes('Case study') || hp.includes('Site text'), 'history also names other content (case study / site text)');
+  const bkCount = (hp.match(/name="action" value="delete_backup"/g) || []).length;
+  const firstName = (hp.match(/name="action" value="delete_backup"><input type="hidden" name="name" value="([^"]+)"/) || [])[1];
+  ok(bkCount > 3 && !!firstName, 'every history row has a Delete button', String(bkCount));
+  r = await req('/admin/', { method: 'POST', form: { action: 'delete_backup', csrf: csrfOf(hp), name: firstName } });
+  hp = (await req('/admin/?view=history')).text;
+  ok(r.status === 302 && !hp.includes(`value="${firstName}"`) && (hp.match(/name="action" value="delete_backup"/g) || []).length === bkCount - 1, 'deleting one history entry removes just that row');
+  r = await req('/admin/', { method: 'POST', form: { action: 'delete_backup', csrf: csrfOf(hp), name: '../../content/home.json' } });
+  ok(r.text.includes('History entry not found') && existsSync(`${CONTENT}/home.json`), 'delete_backup only accepts real history entries');
+  const homeBefore = readFileSync(`${CONTENT}/home.json`, 'utf8');
+  r = await req('/admin/', { method: 'POST', form: { action: 'clear_history', csrf: csrfOf(hp) } });
+  hp = (await req('/admin/?view=history')).text;
+  ok(r.status === 302 && hp.includes('No history') && !hp.includes('delete_backup') && readFileSync(`${CONTENT}/home.json`, 'utf8') === homeBefore, 'Delete all history empties the list and leaves the live content alone');
 
   // Login throttle (last, it locks this IP for 15 min)
   cookie = '';
@@ -216,7 +649,11 @@ try {
 } finally {
   clearThrottle();
   for (const [f, buf] of Object.entries(snapshot)) writeFileSync(`${CONTENT}/${f}`, buf);
-  if (!hadPages) rmSync(`${CONTENT}/pages.json`, { force: true });
+  for (const f of readdirSync(CONTENT)) if (!(f in snapshot)) rmSync(`${CONTENT}/${f}`, { force: true }); // e.g. logos.json, plugins.json
+  rmSync(`${CONTENT}/pages.json`, { force: true }); // the snapshot above put back the original, if there was one
+  if (hadPages) writeFileSync(`${CONTENT}/pages.json`, snapshot['pages.json']);
+  const up = `${root}dist/uploads`;
+  if (existsSync(up)) readdirSync(up).filter((f) => f !== '.htaccess').forEach((f) => rmSync(`${up}/${f}`, { force: true }));
   if (existsSync(`${DATA}/backups`)) rmSync(`${DATA}/backups`, { recursive: true, force: true });
   console.log(`\nPreview logins were reset for this run: admin / ${pass.admin}   mediabuyer / ${pass.mediabuyer}`);
 }

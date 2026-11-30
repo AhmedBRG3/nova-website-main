@@ -1,6 +1,6 @@
 // Builds upload-ready zips for GoDaddy cPanel (File Manager → Upload → Extract).
 //   deploy/site-update.zip   code only. Use for every redeploy: it does NOT
-//                            contain content/ or admin/data/, so the media
+//                            contain content/, uploaded photos/logos or admin/data/, so the media
 //                            buyer's live edits and logins are never overwritten.
 //   deploy/first-install.zip everything incl. content/ — first upload only.
 // Run after `npm run build`.
@@ -15,7 +15,7 @@ for (const f of ['site-update.zip', 'first-install.zip']) rmSync(`${root}deploy/
 
 const zip = (name, excludes) => execFileSync('zip', ['-qr', `../deploy/${name}`, '.', '-x', ...excludes], { cwd: `${root}dist` });
 const always = ['admin/data/users.php', 'admin/data/backups/*', 'admin/data/audit.log', 'admin/data/fail-*', '*.DS_Store'];
-zip('site-update.zip', [...always, 'content/*']);
+zip('site-update.zip', [...always, 'content/*', 'uploads/up-*', 'uploads/logo-*']);
 zip('first-install.zip', always);
 console.log('deploy/site-update.zip    → every redeploy (keeps live content + logins)');
 console.log('deploy/first-install.zip  → first upload only (includes content/)');

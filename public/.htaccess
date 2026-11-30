@@ -8,12 +8,20 @@ Options -Indexes
 RewriteEngine On
 
 # Force HTTPS (remove these 3 lines if your SSL certificate isn't active yet).
-# localhost is exempt so `npm run preview:apache` works over plain http.
+# localhost and private network addresses (192.168.x.x, 10.x.x.x, 172.16–31.x.x)
+# are exempt so `npm run preview:apache` also works from phones on the same Wi-Fi.
 RewriteCond %{HTTPS} off
-RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
+# /work is the Work page, but also the folder that holds the site's photos:
+# don't let Apache add a slash to it as a folder; serve the page, with one URL (/work/ -> /work).
+<If "%{REQUEST_URI} =~ m#^/work/?$#">
+  DirectorySlash Off
+</If>
+RewriteRule ^work/$ /work [L,R=301]
+RewriteRule ^work$ seo.php [L]
 # Only redirect when the *browser* asked for these files. Without the
 # THE_REQUEST check this rule re-fires on mod_dir's internal "/" -> seo.php
 # lookup and loops forever on the home page.

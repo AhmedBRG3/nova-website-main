@@ -1,30 +1,44 @@
 // ─────────────────────────────────────────
 //  Navbar
-//  Fixed nav. Its fade/slide-in entrance after
-//  the preloader lifts is driven entirely by
-//  the `body.loaded nav{...}` rule in
-//  GlobalStyles (see App.jsx for where that
-//  class gets added) — turns to frosted glass
-//  past 60px of scroll, has a magnetic CTA.
-//  Tabs (see useSectionNav): About / Services open
-//  their full page once it is live in the admin;
-//  otherwise they smooth-scroll to the section on
-//  the home page (or route back to "/#section").
+//  Logo, the menu (see menuItems) and the "Talk to us" button (Contact
+//  page). Below 1360px wide the menu moves into a drawer.
 // ─────────────────────────────────────────
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import useScrollEngine from '../hooks/useScrollEngine';
 import useMagnet from '../hooks/useMagnet';
-import useSectionNav from '../hooks/useSectionNav';
 import NovaLogo from './NovaLogo';
 import { NAV_LINKS } from '../data';
+import { menuPages, sectionHref } from '../data/caseStudies';
+
+/**
+ * The menu: the fixed tabs (About 10, Work 30) and the page tabs set in
+ * /admin → Pages (live pages only, max 5), sorted by their order number —
+ * About · Services · Work · Full Package. On a tie the fixed tab comes first.
+ * About opens the About page while it is live, otherwise the "Why NOVA"
+ * section of the home page.
+ */
+export function menuItems() {
+  return [
+    ...NAV_LINKS.map((l) => ({ label: l.label, to: l.to || sectionHref(`#${l.anchor}`), order: l.order, fixed: 0 })),
+    ...menuPages('top').map((p) => ({ label: p.menu.label, to: `/${p.slug}`, order: p.menu.order ?? 50, fixed: 1 })),
+  ].sort((a, b) => a.order - b.order || a.fixed - b.fixed);
+}
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const ctaRef = useMagnet();
   const location = useLocation();
-  const nav = useSectionNav(() => setMenuOpen(false));
+  const items = menuItems();
+  const current = (to) => (to === location.pathname ? 'page' : undefined);
+  // A tab like Services also shows as active on the pages inside its folder (/services/brand-identity).
+  const inside = (to) => to !== '/' && location.pathname.startsWith(`${to}/`);
+  const links = items.map(({ label, to }) => (
+    <li key={to}>
+      <Link to={to} onClick={() => setMenuOpen(false)} aria-current={current(to) || (inside(to) ? 'true' : undefined)}>{label}</Link>
+    </li>
+  ));
 
   useScrollEngine(({ sy }) => setScrolled(sy > 60));
 
@@ -42,29 +56,14 @@ export default function Navbar() {
 
   return (
     <>
-      <nav aria-label="Main navigation" className={`site-nav${scrolled ? ' sc' : ''}`}>
+      <nav aria-label="Main navigation" className={`site-nav${scrolled ? ' sc' : ''}${items.length > 4 ? ' nav-many' : ''}`}>
         <Link to="/" aria-label="NOVA Home" className="nav-logo">
           <NovaLogo height={38} />
         </Link>
 
-        <ul className="nav-links">
-          {NAV_LINKS.map(({ label, href }) => (
-            <li key={href}>
-              <a href={nav.href(href)} onClick={(e) => nav.go(e, href)} aria-current={nav.current(href)}>
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <ul className="nav-links">{links}</ul>
 
-        <a
-          ref={ctaRef}
-          href="/#contact"
-          onClick={(e) => nav.go(e, '#contact')}
-          className="nav-cta"
-        >
-          Start a Project
-        </a>
+        <Link ref={ctaRef} to="/contact" className="nav-cta" aria-current={current('/contact')}>Talk to us</Link>
 
         <button
           type="button"
@@ -83,18 +82,8 @@ export default function Navbar() {
           fixed-position descendants, which would collapse this drawer down to
           nav's own ~70px box instead of the full viewport. */}
       <div id="nav-mobile-menu" className={`nav-mobile${menuOpen ? ' open' : ''}`}>
-        <ul>
-          {NAV_LINKS.map(({ label, href }) => (
-            <li key={href}>
-              <a href={nav.href(href)} onClick={(e) => nav.go(e, href)} aria-current={nav.current(href)}>
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
-        <a href="/#contact" onClick={(e) => nav.go(e, '#contact')} className="nav-mobile-cta">
-          Start a Project
-        </a>
+        <ul>{links}</ul>
+        <Link to="/contact" onClick={() => setMenuOpen(false)} className="nav-mobile-cta">Talk to us</Link>
       </div>
     </>
   );

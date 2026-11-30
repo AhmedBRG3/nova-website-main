@@ -13,7 +13,7 @@ import { Link } from 'react-router-dom';
 import useReveal from '../hooks/useReveal';
 import IcosahedronCanvas from './IcosahedronCanvas';
 import { WORK_PHOTOS } from '../data';
-import { PHOTO_TO_CASE_STUDY, getCaseStudy } from '../data/caseStudies';
+import { PHOTO_TO_CASE_STUDY, UPLOADED_CASE_PHOTOS, getCaseStudy } from '../data/caseStudies';
 
 const GRID_SIZES = '(max-width:768px) 92vw, (max-width:1200px) 45vw, 380px';
 
@@ -31,7 +31,7 @@ function WorkPhoto({ photo, index }) {
       aria-label={study ? `View case study: ${study.project}` : `Open project photo ${index + 1}`}
     >
       <picture>
-        <source type="image/webp" srcSet={photo.srcSetWebp} sizes={GRID_SIZES} />
+        {photo.srcSetWebp && <source type="image/webp" srcSet={photo.srcSetWebp} sizes={GRID_SIZES} />}
         <img
           src={photo.fallback}
           srcSet={photo.srcSetJpg}
@@ -67,7 +67,8 @@ export default function Portfolio() {
       </div>
 
       <div className="work-grid">
-        {WORK_PHOTOS.map((photo, i) => (
+        {/* Photos uploaded for case studies in /admin come first (newest work), then the site's own photos. */}
+        {[...UPLOADED_CASE_PHOTOS, ...WORK_PHOTOS].map((photo, i) => (
           <WorkPhoto key={photo.base} photo={photo} index={i} />
         ))}
       </div>

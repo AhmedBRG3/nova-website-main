@@ -18,8 +18,8 @@ export const colors = {
 };
 
 export const fonts = {
-  display: "'Playfair Display', serif",
-  accent:  "'Spectral', serif",   // the 6 quoted signature words per section
+  display: "'Newsreader', Georgia, serif",
+  accent:  "'Newsreader', Georgia, serif",   // the 6 quoted signature words per section
   body:    "'Inter', sans-serif",
 };
 

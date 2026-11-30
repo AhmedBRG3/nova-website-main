@@ -7,8 +7,11 @@ $mtime = date('Y-m-d', @filemtime(__DIR__ . '/content/work.json') ?: time());
 header('Content-Type: application/xml; charset=utf-8');
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
-echo "  <url><loc>$site/</loc><lastmod>$mtime</lastmod><priority>1.0</priority></url>\n";
-// Section pages appear only while switched on.
+$sm = date('Y-m-d', @filemtime(__DIR__ . '/content/home.json') ?: @filemtime(__DIR__ . '/defaults/home.json') ?: time());
+echo "  <url><loc>$site/</loc><lastmod>$sm</lastmod><priority>1.0</priority></url>\n";
+echo "  <url><loc>$site/work</loc><lastmod>$mtime</lastmod><priority>0.8</priority></url>\n";
+echo "  <url><loc>$site/contact</loc><lastmod>$sm</lastmod><priority>0.6</priority></url>\n";
+// Pages appear only while switched on.
 foreach (nova_enabled_pages(__DIR__) as $p) {
     $slug = htmlspecialchars($p['slug'], ENT_XML1);
     $pm = date('Y-m-d', @filemtime(__DIR__ . '/content/pages.json') ?: @filemtime(__DIR__ . '/defaults/pages.json') ?: time());

@@ -1,28 +1,36 @@
 // ─────────────────────────────────────────
 //  Footer
-//  Dimmed logo + the same tabs as the Navbar + copyright.
-//  Tabs behave like the Navbar (see useSectionNav): a section
-//  with a live page (About → /about) opens it; otherwise they
-//  scroll to the section, or route back to "/#section".
+//  Dimmed logo, the same links as the menu (+ Contact), the footer-only page
+//  links set in /admin → Pages, the copyright and — when a pixel waits for
+//  consent — "Cookie settings".
 // ─────────────────────────────────────────
+import { Link } from 'react-router-dom';
 import NovaLogo from './NovaLogo';
-import { NAV_LINKS } from '../data';
-import useSectionNav from '../hooks/useSectionNav';
+import { menuPages } from '../data/caseStudies';
+import { menuItems } from './Navbar';
+import { needsConsent, openCookieSettings } from '../lib/plugins';
 
 export default function Footer() {
-  const nav = useSectionNav();
+  const more = menuPages('footer');
 
   return (
     <footer role="contentinfo" className="light-section" aria-label="NOVA site footer">
       <NovaLogo height={30} dim dark />
 
       <div className="footer-links">
-        {NAV_LINKS.map(({ label, href }) => (
-          <a key={href} href={nav.href(href)} onClick={(e) => nav.go(e, href)} aria-current={nav.current(href)}>{label}</a>
-        ))}
+        {[...menuItems(), { label: 'Contact', to: '/contact' }].map(({ label, to }) => <Link key={to} to={to}>{label}</Link>)}
       </div>
 
-      <span className="footer-copy">© 2025 NOVA Marketing &amp; Events. All rights reserved.</span>
+      {more.length > 0 && (
+        <div className="footer-links footer-more">
+          {more.map((p) => <Link key={p.slug} to={`/${p.slug}`}>{p.menu.label}</Link>)}
+        </div>
+      )}
+
+      <span className="footer-end">
+        <span className="footer-copy">© 2025 NOVA Marketing &amp; Events. All rights reserved.</span>
+        {needsConsent() && <button type="button" className="footer-cookie" onClick={openCookieSettings}>Cookie settings</button>}
+      </span>
     </footer>
   );
 }

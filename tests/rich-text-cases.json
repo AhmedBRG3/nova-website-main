@@ -263,6 +263,47 @@
         "type": "link",
         "text": "x",
         "href": "/a/b",
+        "kind": "internal"
+      }
+    ]
+  },
+  {
+    "in": "See [brand identity](/services/brand-identity).",
+    "out": [
+      {
+        "type": "text",
+        "text": "See "
+      },
+      {
+        "type": "link",
+        "text": "brand identity",
+        "href": "/services/brand-identity",
+        "kind": "internal"
+      },
+      {
+        "type": "text",
+        "text": "."
+      }
+    ]
+  },
+  {
+    "in": "[too deep](/a/b/c)",
+    "out": [
+      {
+        "type": "link",
+        "text": "too deep",
+        "href": "/a/b/c",
+        "kind": "invalid"
+      }
+    ]
+  },
+  {
+    "in": "[upper](/Services/X)",
+    "out": [
+      {
+        "type": "link",
+        "text": "upper",
+        "href": "/Services/X",
         "kind": "invalid"
       }
     ]
