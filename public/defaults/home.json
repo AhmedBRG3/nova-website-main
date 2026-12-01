@@ -8,20 +8,51 @@
     "logosMin": "1",
     "servicesTitle": "Four services. One team that knows your brand.",
     "services": [
-      { "title": "Marketing Strategy & Consultancy", "text": "Market and audience insight, how you stand out, marketing plans, PR and media planning. A clear direction before money is spent.", "link": "/services/marketing-strategy" },
-      { "title": "Brand Identity & Design", "text": "Logos, visual identities, brand guidelines and the materials that carry them. A brand people recognise and remember.", "link": "/services/brand-identity" },
-      { "title": "Digital Marketing", "text": "Social media, paid campaigns, content, SEO and websites. Your brand where your customers spend their time.", "link": "/services/digital-marketing" },
-      { "title": "Events, Activations & Exhibitions", "text": "Brand activations, events, conferences and exhibition stands, built in our own facility. Your brand, in person.", "link": "/services/experiences" }
+      {
+        "title": "Marketing Strategy & Consultancy",
+        "text": "Market and audience insight, how you stand out, marketing plans, PR and media planning. A clear direction before money is spent.",
+        "link": "/services/marketing-strategy"
+      },
+      {
+        "title": "Brand Identity & Design",
+        "text": "Logos, visual identities, brand guidelines and the materials that carry them. A brand people recognise and remember.",
+        "link": "/services/brand-identity"
+      },
+      {
+        "title": "Digital Marketing",
+        "text": "Social media, paid campaigns, content, SEO and websites. Your brand where your customers spend their time.",
+        "link": "/services/digital-marketing"
+      },
+      {
+        "title": "Events, Activations & Exhibitions",
+        "text": "Brand activations, events, conferences and exhibition stands, built in our own facility. Your brand, in person.",
+        "link": "/services/experiences"
+      }
     ],
     "workTitle": "Our work",
     "workButton": "See all our work",
     "whyTitle": "Why NOVA",
     "why": [
-      { "title": "Built for deadlines that don't move.", "text": "An exhibition opens at 9:00 whether you're ready or not. We've spent years delivering to deadlines like that. Now we bring the same discipline to your strategy, your brand and your digital marketing." },
-      { "title": "One team across the whole journey.", "text": "The people who plan your strategy work alongside the designers, digital specialists and producers who carry it out. Nothing gets lost between agencies." },
-      { "title": "Ideas that actually get built.", "text": "Our production facility in Nasr City builds stands, booths and installations in-house. When a plan needs to exist in the real world, we make it." },
-      { "title": "Leadership close to every account.", "text": "NOVA's leadership is involved in every account, so decisions are made quickly by people who can make them." },
-      { "title": "One service or all of them.", "text": "Start with a logo, a campaign or a stand. Add more when you're ready." }
+      {
+        "title": "Built for deadlines that don't move.",
+        "text": "An exhibition opens at 9:00 whether you're ready or not. We've spent years delivering to deadlines like that. Now we bring the same discipline to your strategy, your brand and your digital marketing."
+      },
+      {
+        "title": "One team across the whole journey.",
+        "text": "The people who plan your strategy work alongside the designers, digital specialists and producers who carry it out. Nothing gets lost between agencies."
+      },
+      {
+        "title": "Ideas that actually get built.",
+        "text": "Our production facility in Nasr City builds stands, booths and installations in-house. When a plan needs to exist in the real world, we make it."
+      },
+      {
+        "title": "Leadership close to every account.",
+        "text": "NOVA's leadership is involved in every account, so decisions are made quickly by people who can make them."
+      },
+      {
+        "title": "One service or all of them.",
+        "text": "Start with a logo, a campaign or a stand. Add more when you're ready."
+      }
     ],
     "packageTitle": "Need all of it? One plan, one team, one point of contact.",
     "packageText": "Our Full Marketing Package brings the services you need into one plan. Our team builds it around your goals, with NOVA's leadership directly involved.",
@@ -31,11 +62,26 @@
     "sectorsText": "Healthcare and pharma, consumer and retail brands, corporate and government organisations, and education.",
     "stepsTitle": "How we work",
     "steps": [
-      { "title": "Discover", "text": "Your business, your audience, your goals and what's already in place." },
-      { "title": "Plan", "text": "One recommendation: the services you need, the order to do them in, and how we'll measure success." },
-      { "title": "Create", "text": "Strategy, identity, content, campaigns and experiences, shared with you for approval at every stage." },
-      { "title": "Deliver", "text": "Online, on site or both, run by the same team." },
-      { "title": "Review", "text": "What worked against your goals, and what we'd do next." }
+      {
+        "title": "Discover",
+        "text": "Your business, your audience, your goals and what's already in place."
+      },
+      {
+        "title": "Plan",
+        "text": "One recommendation: the services you need, the order to do them in, and how we'll measure success."
+      },
+      {
+        "title": "Create",
+        "text": "Strategy, identity, content, campaigns and experiences, shared with you for approval at every stage."
+      },
+      {
+        "title": "Deliver",
+        "text": "Online, on site or both, run by the same team."
+      },
+      {
+        "title": "Review",
+        "text": "What worked against your goals, and what we'd do next."
+      }
     ],
     "baseTitle": "Based in Cairo. Delivering beyond it.",
     "baseText": "Our head office is in Zahraa El Maadi and our production facility is in Nasr City. We're based in Cairo and work with clients in Egypt and Saudi Arabia. NOVA is part of the CAPI group.",
@@ -43,18 +89,36 @@
     "ctaText": "A new brand, a launch, a campaign or a year of marketing? We get back to you as quickly as we can on working days.",
     "faqTitle": "FAQs",
     "faqs": [
-      { "q": "What does NOVA do?", "a": "NOVA is a full-service marketing company. We offer marketing strategy and consultancy, brand identity and design, digital marketing, and events, activations and exhibition stands." },
-      { "q": "Can I hire NOVA for just one service?", "a": "Yes. You can start with one service, such as a logo, a social media plan or an exhibition stand, and add more later." },
-      { "q": "What is the Full Marketing Package?", "a": "A single plan that combines the services your brand needs, scoped by our team around your goals and budget. There are no fixed bundles; each package is built for the client." },
-      { "q": "Do you produce stands and installations yourselves?", "a": "Yes, in our own production facility in Nasr City, Cairo." },
-      { "q": "Where do you work?", "a": "We're based in Cairo and work with clients in Egypt and Saudi Arabia." },
-      { "q": "How quickly do you reply?", "a": "We get back to you as quickly as we can on working days." }
+      {
+        "q": "What does NOVA do?",
+        "a": "NOVA is a full-service marketing company. We offer marketing strategy and consultancy, brand identity and design, digital marketing, and events, activations and exhibition stands."
+      },
+      {
+        "q": "Can I hire NOVA for just one service?",
+        "a": "Yes. You can start with one service, such as a logo, a social media plan or an exhibition stand, and add more later."
+      },
+      {
+        "q": "What is the Full Marketing Package?",
+        "a": "A single plan that combines the services your brand needs, scoped by our team around your goals and budget. There are no fixed bundles; each package is built for the client."
+      },
+      {
+        "q": "Do you produce stands and installations yourselves?",
+        "a": "Yes, in our own production facility in Nasr City, Cairo."
+      },
+      {
+        "q": "Where do you work?",
+        "a": "We're based in Cairo and work with clients in Egypt and Saudi Arabia."
+      },
+      {
+        "q": "How quickly do you reply?",
+        "a": "We get back to you as quickly as we can on working days."
+      }
     ]
   },
   "workPage": {
-    "seoTitle": "Our Work | Events, Activations & Exhibition Stands | NOVA",
+    "seoTitle": "Cases | Events, Activations & Exhibition Stands | NOVA",
     "seoDescription": "See brand activations, events, conferences and exhibition stands NOVA has designed, built and delivered for brands in Egypt and Saudi Arabia.",
-    "title": "Work we've designed, built and delivered.",
+    "title": "Cases we've designed, built and delivered.",
     "text": "Every project here went from brief to opening day with one NOVA team, and we tell each one the same way: From Brief to Opening Day. Filter by what you're planning or by your sector.",
     "ctaText": "Planning something similar?",
     "ctaLabel": "Plan your project"
@@ -70,5 +134,25 @@
     "bookingUrl": "",
     "linkedinUrl": "https://www.linkedin.com/company/novaadv/",
     "instagramUrl": ""
+  },
+  "careersPage": {
+    "seoTitle": "Careers at NOVA | Marketing & Events Jobs in Cairo",
+    "seoDescription": "Join NOVA, a full-service marketing company in Cairo. See open roles in strategy, branding, digital marketing and events, and apply online with your CV.",
+    "title": "Join the team that plans it, brands it and builds it.",
+    "text": "NOVA is a full-service marketing company in Cairo with its own production facility. See the roles we're hiring for and apply online. We get back to applicants as quickly as we can.",
+    "emptyText": "We have no open roles right now. Send us your CV and we'll get back to you when one opens.",
+    "openTitle": "Don't see the right role?",
+    "openText": "Send us your CV and tell us what you do best. We'll keep it in mind when a role opens.",
+    "applyNote": "We use your details only to consider you for roles at NOVA.",
+    "confirmSubject": "We received your application",
+    "confirmText": "Our team reviews every application. If your experience matches what we're looking for, we'll contact you by email or phone about the next step. If you have a question in the meantime, just reply to this email."
+  },
+  "newsPage": {
+    "seoTitle": "News from NOVA | Projects, Events & Company Updates",
+    "seoDescription": "Company news, project highlights and upcoming events from NOVA, the full-service marketing company in Cairo behind brand activations, stands and campaigns.",
+    "title": "What's new at NOVA.",
+    "text": "Company news, projects we've just delivered and the events where you can see our work next.",
+    "emptyText": "Nothing here yet. Check back soon, or follow our work on LinkedIn.",
+    "ctaText": "Planning something for your brand?"
   }
 }

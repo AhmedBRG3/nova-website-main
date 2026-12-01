@@ -3,6 +3,9 @@
 //   npm run build && npm run preview:apache      -> http://localhost:8090
 //   npm run preview:apache -- stop
 // Admin users/backups/logs live in .dev/apache-data (never inside dist/).
+// Email: nothing leaves the machine. PHP's mail() hands each message to a small catcher that
+// saves it as .dev/apache-data/mail/<time>.eml (first line: the sendmail arguments), so the
+// contact form and job applications can be checked (npm run test:careers reads them).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, copyFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
@@ -50,6 +53,9 @@ const setup = [
   'a2enmod rewrite headers expires deflate >/dev/null',
   "sed -i 's/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf",
   "echo 'SetEnv NOVA_ADMIN_DATA /srv/nova-admin-data' > /etc/apache2/conf-enabled/nova.conf",
+  `printf '%s\\n' '#!/bin/sh' 'd=/srv/nova-admin-data/mail; mkdir -p $d; f=$d/$(date +%s%N).eml; echo "X-Sendmail-Args: $*" > $f; cat >> $f' > /usr/local/bin/catchmail`,
+  'chmod +x /usr/local/bin/catchmail',
+  "echo 'sendmail_path = /usr/local/bin/catchmail' > /usr/local/etc/php/conf.d/mail.ini",
   'mkdir -p /var/www/html/uploads && chown -R www-data /srv/nova-admin-data /var/www/html/content /var/www/html/uploads',
   'exec apache2-foreground',
 ].join(' && ');

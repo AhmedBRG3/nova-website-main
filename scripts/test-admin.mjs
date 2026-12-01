@@ -110,6 +110,7 @@ const snapshot = Object.fromEntries(readdirSync(CONTENT).map((f) => [f, readFile
 const hadPages = existsSync(`${CONTENT}/pages.json`);
 // Start from the shipped defaults even if pages were edited locally (restored from the snapshot at the end).
 rmSync(`${CONTENT}/pages.json`, { force: true });
+rmSync(`${CONTENT}/news.json`, { force: true }); // start with no news posts (the snapshot restores the local ones)
 const pass = { admin: `admin-${Math.random().toString(36).slice(2)}`, mediabuyer: `buyer-${Math.random().toString(36).slice(2)}` };
 execFileSync('php', [`${root}scripts/make-admin-user.php`, `--out=${DATA}/users.php`, `--admin=${pass.admin}`, `--mediabuyer=${pass.mediabuyer}`]);
 const clearThrottle = () => readdirSync(DATA).filter((f) => f.startsWith('fail-')).forEach((f) => rmSync(`${DATA}/${f}`));
@@ -452,6 +453,32 @@ try {
   lp = await req('/admin/?view=logos');
   ok(lp.text.includes(`value="${l2.json.id}"`) && lp.text.includes('value="Brand Two"'), 'saved logos show in the editor');
 
+  // A logo can be linked to a client (one of the case studies): clicking it opens that case study.
+  const linkCs = JSON.parse(readFileSync(`${CONTENT}/work.json`, 'utf8'))[0];
+  ok(lp.text.includes('name="logo_case[]"') && lp.text.includes(`<option value="${linkCs.slug}" data-client="`), 'each logo has a Client drop-down listing the case-study clients');
+  const linkedForm = (cases) => { const f = logoForm([[l2.json.id, 'Brand Two'], [l1.json.id, 'Brand One']]); cases.forEach((c) => f.append('logo_case[]', c)); return f; };
+  r = await req('/admin/', { method: 'POST', form: linkedForm([linkCs.slug, 'no-such-case-study']) });
+  ok(r.status === 200 && r.text.includes('that case study no longer exists'), 'a logo linked to an unknown case study is refused', errorsOf(r.text));
+  r = await req('/admin/', { method: 'POST', form: linkedForm([linkCs.slug, '']) });
+  ok(r.status === 302, 'a logo is linked to a client’s case study', errorsOf(r.text));
+  const linkedJson = JSON.parse(readFileSync(`${CONTENT}/logos.json`, 'utf8'));
+  ok(linkedJson[0].caseStudy === linkCs.slug && !('caseStudy' in linkedJson[1]), 'logos.json keeps the link (and none for the unlinked logo)', JSON.stringify(linkedJson));
+  ok((await req('/')).text.includes(`<ul><li><a href="/work/${linkCs.slug}">Brand Two</a></li><li>Brand One</li></ul>`), 'Home crawler HTML links the logo to its case study');
+  lp = await req('/admin/?view=logos');
+  ok(lp.text.includes(`<option value="${linkCs.slug}" data-client="${linkCs.client.replace(/&/g, '&amp;')}" selected`), 'the editor shows the chosen client');
+  { // Only an admin can delete case studies: try it in an admin session, then carry on as the editor.
+    const editorCookie = cookie;
+    cookie = '';
+    await req('/admin/', { method: 'POST', form: { action: 'login', user: 'admin', pass: pass.admin } });
+    const wl = (await req(`/admin/?view=edit&slug=${linkCs.slug}`)).text;
+    r = await req('/admin/', { method: 'POST', form: { action: 'delete_work', slug: linkCs.slug, csrf: csrfOf(wl) } });
+    ok(r.status === 200 && r.text.includes('Client logos (home): Brand Two') && (await req(`/work/${linkCs.slug}`)).status === 200, 'a case study a logo links to cannot be deleted', errorsOf(r.text));
+    cookie = editorCookie;
+  }
+  r = await req('/admin/', { method: 'POST', form: logoForm([[l2.json.id, 'Brand Two'], [l1.json.id, 'Brand One']]) });
+  ok(r.status === 302 && !('caseStudy' in JSON.parse(readFileSync(`${CONTENT}/logos.json`, 'utf8'))[0]), 'choosing “Not linked” removes the link', errorsOf(r.text));
+  lp = await req('/admin/?view=logos');
+
   // Each page has its own logo strip (saved with the page); the home list stays separate.
   const hidden = (html, name) => (html.match(new RegExp(`name="${name}" value="([^"]+)"`)) || [])[1];
   const withLogos = async (pg, rows, over = {}) => {
@@ -461,7 +488,7 @@ try {
   };
   const homeLogos = readFileSync(`${CONTENT}/logos.json`, 'utf8');
   const tpEdit = (await req(`/admin/?view=page&slug=${encodeURIComponent(testPage.slug)}`)).text;
-  ok(tpEdit.includes('Client logos on this page') && tpEdit.includes('data-logo-upload') && tpEdit.includes('name="logo_place"') && !tpEdit.includes(l1.json.id),
+  ok(tpEdit.includes('Clients strip on this page') && tpEdit.includes('data-logo-upload') && tpEdit.includes('name="logo_place"') && !tpEdit.includes(l1.json.id),
     'page editor has its own Client logos section (empty — not the home list)');
   r = await req('/admin/', { method: 'POST', form: await withLogos(testPage, [[l1.json.id, 'Page Brand A'], [l2.json.id, 'Page Brand B']], { logo_title: 'Brands we build for', logo_place: 'top' }) });
   ok(r.status === 302, 'a page saves with its own 2 logos', errorsOf(r.text));
@@ -472,6 +499,35 @@ try {
   const tpLive = (await req(`/${testPage.slug}`)).text;
   const stripAt = tpLive.indexOf('<h2>Brands we build for</h2><ul><li>Page Brand A</li><li>Page Brand B</li></ul>');
   ok(stripAt > 0 && stripAt < tpLive.indexOf('Intro paragraph for the test page'), 'the page’s crawler HTML lists its logos under the hero');
+
+  // A page's strip can show client names picked from the case studies instead of logos.
+  {
+    const byClient = {};
+    for (const c of work) (byClient[c.client.toLowerCase()] ||= []).push(c);
+    const [a, b] = Object.values(byClient).map((l) => l[0]);
+    const twin = Object.values(byClient).find((l) => l.length > 1);
+    ok(tpEdit.includes('name="logo_mode" value="names"') && tpEdit.includes('data-names-manager') && tpEdit.includes(`<option value="${a.slug}">`), 'page editor offers “Client names” with a client drop-down');
+    const withNames = async (slugs, over = {}) => { const f = await formFor(testPage, { logo_mode: 'names', logo_place: 'top', ...over }); slugs.forEach((s) => f.append('client_name[]', s)); return f; };
+    r = await req('/admin/', { method: 'POST', form: await withNames([a.slug, 'no-such-case-study', ...(twin ? twin.slice(0, 2).map((c) => c.slug) : [])]) });
+    ok(r.status === 200 && r.text.includes('no longer exists') && (!twin || r.text.includes('is chosen twice')), 'client names reject an unknown case study and the same client twice', errorsOf(r.text));
+    r = await req('/admin/', { method: 'POST', form: await withNames([b.slug, '', a.slug]) });
+    ok(r.status === 302, 'a page saves a strip of 2 client names', errorsOf(r.text));
+    const named = JSON.parse(pagesFile()).find((p) => p.slug === testPage.slug);
+    ok(named.logoMode === 'names' && named.clientNames.join() === `${b.slug},${a.slug}` && named.logos.length === 0, 'pages.json keeps the names in order and drops the uploaded logos', JSON.stringify([named.logoMode, named.clientNames, named.logos]));
+    const esc = (t) => t.replace(/&/g, '&amp;').replace(/'/g, '&#039;').replace(/"/g, '&quot;');
+    ok((await req(`/${testPage.slug}`)).text.includes(`<ul><li><a href="/work/${b.slug}">${esc(b.client)}</a></li><li><a href="/work/${a.slug}">${esc(a.client)}</a></li></ul>`), 'crawler HTML lists the client names, each linked to its case study');
+    const editor = (await req(`/admin/?view=page&slug=${encodeURIComponent(testPage.slug)}`)).text;
+    ok(editor.includes('value="names" checked') && editor.includes(`<option value="${b.slug}" selected>`), 'the editor reopens in “Client names” with the chosen clients');
+    const editorCookie = cookie; cookie = '';
+    await req('/admin/', { method: 'POST', form: { action: 'login', user: 'admin', pass: pass.admin } });
+    const wl = (await req(`/admin/?view=edit&slug=${a.slug}`)).text;
+    r = await req('/admin/', { method: 'POST', form: { action: 'delete_work', slug: a.slug, csrf: csrfOf(wl) } });
+    ok(r.status === 200 && r.text.includes('Client names on page'), 'a case study named in a page’s strip cannot be deleted', errorsOf(r.text));
+    cookie = editorCookie;
+    // Back to its logos for the checks below.
+    r = await req('/admin/', { method: 'POST', form: await withLogos(testPage, [[l1.json.id, 'Page Brand A'], [l2.json.id, 'Page Brand B']], { logo_title: 'Brands we build for', logo_place: 'top' }) });
+    ok(r.status === 302 && JSON.parse(pagesFile()).find((p) => p.slug === testPage.slug).logos.length === 2, 'switching back to “Uploaded logos” saves the logos again', errorsOf(r.text));
+  }
   const l3 = await uploadLogo({ action: 'upload_logo', csrf: logoCsrf }, { bytes: makeLogo('jpg'), type: 'image/jpeg', name: 'strategy-brand.jpg' });
   const strategy = DEFAULT_PAGES.find((p) => p.slug === 'services/marketing-strategy');
   r = await req('/admin/', { method: 'POST', form: await withLogos(strategy, [[l3.json.id, 'Strategy Brand']], { logo_place: 'end' }) });
@@ -623,6 +679,144 @@ try {
   for (const id of [upId, big.json.id]) {
     u = await upload({ action: 'delete_photo', csrf: adminCsrf, id });
     ok(u.status === 200 && !readdirSync(UPLOADS).some((f) => f.startsWith(id)), `admin deletes unused photo ${id} (all sizes removed)`);
+  }
+
+  // ── Work subsections (tabs on /work), editable in /admin → Work subsections ──
+  {
+    let cp = await req('/admin/?view=categories');
+    ok(cp.status === 200 && ['Logos &amp; Branding', 'Booths &amp; Stands', 'Brand Activations', 'Events &amp; Conferences', 'Digital Marketing'].every((l) => cp.text.includes(l)), 'Work subsections screen lists the five starting subsections');
+    let wk = (await req('/work')).text;
+    ok(wk.includes('<h2>Booths &amp; Stands</h2>') && wk.includes('<h2>Brand Activations</h2>') && !wk.includes('<h2>Logos &amp; Branding</h2>'), 'crawler /work is grouped by subsection (empty ones left out)');
+    const catForm = (html, edit) => {
+      const f = new URLSearchParams(formFields(html));
+      edit(f);
+      return f;
+    };
+    const rowOf = (f, label) => [...f.keys()].filter((k) => k.startsWith('cat_label[')).find((k) => f.get(k) === label)?.match(/\[(\d+)\]/)[1];
+    // Rename one (address kept), add one, remove one.
+    let f = catForm(cp.text, (x) => {
+      x.set(`cat_label[${rowOf(x, 'Booths & Stands')}]`, 'Stands & Booths');
+      x.append(`cat_remove[${rowOf(x, 'Events & Conferences')}]`, '1');
+      const last = Math.max(...[...x.keys()].filter((k) => k.startsWith('cat_label[')).map((k) => Number(k.match(/\d+/)[0])));
+      x.set(`cat_label[${last}]`, 'Packaging Design'); x.set(`cat_intro[${last}]`, 'Boxes, labels and shelf displays.'); x.set(`cat_order[${last}]`, '15');
+    });
+    r = await req('/admin/', { method: 'POST', form: f });
+    const cats = JSON.parse(readFileSync(`${CONTENT}/categories.json`, 'utf8'));
+    ok(r.status === 302 && cats.map((c) => c.slug).join(' ') === 'branding packaging-design stands activations digital', 'subsections: one added (in its order), one removed', cats.map((c) => c.slug).join(' '));
+    ok(cats.find((c) => c.slug === 'stands')?.label === 'Stands & Booths', 'renaming keeps the address (?category=stands)');
+    const hist2 = (await req('/admin/?view=history')).text;
+    ok(/Work subsections saved \([^<]*\); added packaging-design; removed events/.test(hist2), 'History says what changed in the subsections');
+    ok(!(await req('/work')).text.includes('<h2>Events &amp; Conferences</h2>'), 'a removed subsection leaves the Work page');
+    cp = await req('/admin/?view=categories');
+    r = await req('/admin/', { method: 'POST', form: catForm(cp.text, (x) => { for (const k of [...x.keys()].filter((k) => k.startsWith('cat_label['))) if (x.get(k)) x.append(k.replace('label', 'remove'), '1'); }) });
+    ok(r.status === 200 && r.text.includes('Keep at least one subsection'), 'removing every subsection is refused');
+    cp = await req('/admin/?view=categories');
+    r = await req('/admin/', { method: 'POST', form: catForm(cp.text, (x) => x.set(`cat_label[${rowOf(x, 'Digital Marketing')}]`, 'stands & booths')) });
+    ok(r.status === 200 && r.text.includes('Two subsections are called'), 'two subsections with the same name are refused');
+    // Tick a case study into two subsections.
+    const ed = await req(`/admin/?view=edit&slug=${cs.slug}`);
+    ok(ed.text.includes('name="categories[]" value="packaging-design"') && ed.text.includes('Work page subsections'), 'case study editor has a checkbox per subsection');
+    const cf = new URLSearchParams(formFields(ed.text));
+    cf.set('action', 'save_work'); // the admin's page also holds the Delete form, whose hidden action would win
+    cf.delete('photo_id[]'); cf.delete('photo_alt[]');
+    cs.photos.forEach((ph) => { cf.append('photo_id[]', ph.id); cf.append('photo_alt[]', ph.alt); });
+    cf.append('categories[]', 'branding'); cf.append('categories[]', 'packaging-design'); cf.append('categories[]', 'no-such-section');
+    r = await req('/admin/', { method: 'POST', form: cf });
+    const saved = JSON.parse(readFileSync(`${CONTENT}/work.json`, 'utf8')).find((c) => c.slug === cs.slug) || {};
+    ok(r.status === 302 && JSON.stringify(saved.categories) === '["branding","packaging-design"]' && !('type' in saved), 'a case study is ticked into two subsections (unknown ones dropped)', `${r.status} ${errorsOf(r.text)} ${JSON.stringify(saved.categories)}`);
+    wk = (await req('/work')).text;
+    const sectionOf = (label) => (wk.split(`<h2>${label}</h2>`)[1] || '').split('</section>')[0];
+    ok(sectionOf('Logos &amp; Branding').includes(`/work/${cs.slug}"`) && sectionOf('Packaging Design').includes(`/work/${cs.slug}"`), 'the project shows under both subsections');
+    ok((await req(`/work/${cs.slug}`)).text.includes('Logos &amp; Branding · Packaging Design'), 'the case study page names its subsections');
+    const bi = (await req('/services/brand-identity')).text;
+    ok(bi.includes('<h2>Brands we&#039;ve built</h2>') && bi.split('Brands we&#039;ve built')[1].includes(`/work/${cs.slug}"`), 'the Branding service page lists its subsection\'s projects');
+  }
+
+  // ── News: company news, project highlights, events ──
+  {
+    const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+    const nf = async (slug, fields) => {
+      const page = (await req(slug ? `/admin/?view=post&slug=${encodeURIComponent(slug)}` : '/admin/?view=post')).text;
+      const base = { action: 'save_post', csrf: csrfOf(page), base_version: (page.match(/name="base_version" value="([^"]+)"/) || [])[1], orig_slug: slug || '',
+        slug: slug || 'new-client-signed', enabled: '1', type: 'company', date: day(-2), title: 'NOVA signs a new client in Cairo',
+        summary: 'NOVA has been chosen to plan and build the brand presence of a new client across Egypt this year.',
+        body: 'We are proud to start working with our newest client.\n\nThe first project begins next month.', photo_id: '', photo_alt: '', caseStudy: '',
+        ev_start: '', ev_end: '', ev_venue: '', ev_city: '', ev_link: '', seoTitle: '', seoDescription: '', ...fields };
+      return req('/admin/', { method: 'POST', form: Object.fromEntries(Object.entries(base).filter(([k, v]) => !(k === 'enabled' && !v))) });
+    };
+    const alt = 'NOVA exhibition stand with a curved LED wall at a medical congress in Cairo';
+    let np = await req('/admin/?view=news');
+    ok(np.status === 200 && np.text.includes('No posts yet'), 'News screen opens (no posts yet)');
+    ok((await req('/news')).text.includes('<h1>What&#039;s new at NOVA.</h1>') && (await req('/news')).status === 200, '/news works with no posts');
+    for (const [fields, why] of [[{ slug: 'Bad Slug' }, 'bad address'], [{ title: 'Short' }, 'short title'], [{ type: '' }, 'no kind'], [{ date: '' }, 'no date'],
+      [{ summary: 'Too short.' }, 'short summary'], [{ body: '' }, 'company post without text'],
+      [{ type: 'project', photo_id: '', caseStudy: cs.slug }, 'project without a photo'], [{ type: 'project', photo_id: 'work-01', photo_alt: 'short', caseStudy: cs.slug }, 'photo without a proper description'],
+      [{ type: 'project', photo_id: 'work-01', photo_alt: alt, caseStudy: 'no-such-case' }, 'project with an unknown case study'],
+      [{ type: 'event', body: '', ev_start: '' }, 'event without a date'], [{ type: 'event', body: '', ev_start: day(30), ev_venue: '', ev_city: 'Cairo' }, 'event without a venue'],
+      [{ type: 'event', body: '', ev_start: day(30), ev_end: day(20), ev_venue: 'Cairo ICC', ev_city: 'Cairo' }, 'event ending before it starts'],
+      [{ type: 'event', body: '', ev_start: day(30), ev_venue: 'Cairo ICC', ev_city: 'Cairo', ev_link: 'http://insecure.example' }, 'event website without https'],
+      [{ photo_id: 'work-9999', photo_alt: alt }, 'unknown photo']]) {
+      r = await nf('', fields);
+      ok(r.status === 200 && r.text.includes('Not saved'), `post refused: ${why}`, errorsOf(r.text));
+    }
+    r = await nf('', { enabled: '' });
+    ok(r.status === 302 && r.location.includes('view=post'), 'a company post is saved as a draft', errorsOf(r.text));
+    ok((await req('/news/new-client-signed')).status === 404 && !(await req('/news')).text.includes('NOVA signs a new client') && !(await req('/sitemap.xml')).text.includes('/news/new-client-signed'), 'a draft is a 404, not listed and not in the sitemap');
+    r = await nf('', { slug: 'new-client-signed' });
+    ok(r.status === 200 && r.text.includes('already exists'), 'a duplicate address is refused');
+    r = await nf('new-client-signed', { enabled: '1' });
+    ok(r.status === 302, 'the post is published', errorsOf(r.text));
+    let pg = await req('/news/new-client-signed');
+    ok(pg.status === 200 && pg.text.includes('<h1>NOVA signs a new client in Cairo</h1>') && pg.text.includes('<p>The first project begins next month.</p>'), 'published post: H1 and every paragraph');
+    ok(pg.text.includes('"@type":"NewsArticle"') && pg.text.includes('"datePublished":"' + day(-2) + '"') && pg.text.includes('BreadcrumbList') && !pg.text.includes('"@type":"Event"'), 'published post: NewsArticle + breadcrumb JSON-LD (no Event)');
+    ok(pg.text.includes('rel="canonical" href="https://novaadv.com/news/new-client-signed"') && pg.text.includes('content="index,follow"'), 'published post: canonical and indexable');
+    ok((await req('/sitemap.xml')).text.includes('/news/new-client-signed<') && (await req('/sitemap.xml')).text.includes('/news<'), 'sitemap lists /news and the post');
+    r = await nf('', { slug: 'future-news', date: day(10), title: 'A post scheduled for the future' });
+    ok(r.status === 302 && (await req('/news/future-news')).status === 404 && !(await req('/news')).text.includes('scheduled for the future'), 'a post dated in the future stays hidden until that day');
+    // Project highlight
+    r = await nf('', { slug: 'stand-at-congress', type: 'project', title: 'A new stand at the cardiology congress', photo_id: 'work-01', photo_alt: alt, caseStudy: cs.slug, body: 'We designed and built this stand in our own facility.' });
+    ok(r.status === 302, 'a project highlight is saved', errorsOf(r.text));
+    pg = await req('/news/stand-at-congress');
+    ok(pg.status === 200 && pg.text.includes(`<a href="/work/${cs.slug}">See the full case study</a>`) && pg.text.includes(`alt="${alt}"`) && /property="og:image" content="https:\/\/novaadv\.com\/work\/work-01-/.test(pg.text),
+      'project highlight: case study button, photo with alt text and og:image');
+    // Events: one upcoming, one past
+    r = await nf('', { slug: 'expo-2027', type: 'event', title: 'Meet NOVA at the Cairo healthcare expo', body: '', ev_start: day(40), ev_end: day(42), ev_venue: 'Cairo International Convention Centre', ev_city: 'Cairo', ev_link: 'https://expo.example.com' });
+    ok(r.status === 302, 'an event post needs no text', errorsOf(r.text));
+    r = await nf('', { slug: 'expo-last-year', type: 'event', title: 'NOVA at last year\'s healthcare expo', body: '', ev_start: day(-60), ev_end: day(-58), ev_venue: 'Cairo ICC', ev_city: 'Cairo' });
+    ok(r.status === 302, 'a past event is saved', errorsOf(r.text));
+    pg = await req('/news/expo-2027');
+    ok(pg.status === 200 && pg.text.includes('"@type":"Event"') && pg.text.includes('"startDate":"' + day(40) + '"') && pg.text.includes('Cairo International Convention Centre') && pg.text.includes('rel="noopener nofollow">Event website'), 'event post: Event JSON-LD, venue and website');
+    const list = (await req('/news')).text;
+    ok(list.indexOf('<h2>Upcoming events</h2>') > -1 && list.split('<h2>Latest news</h2>')[0].includes('/news/expo-2027') && !list.split('<h2>Latest news</h2>')[0].includes('/news/expo-last-year')
+      && list.split('<h2>Latest news</h2>')[1].includes('/news/expo-last-year'), '/news: the upcoming event is under Upcoming events, the past one under Latest news');
+    ok(/Post “NOVA signs a new client in Cairo” \(\/news\/new-client-signed\)/.test((await req('/admin/?view=history')).text), 'History says which post was edited');
+    np = await req('/admin/?view=news');
+    ok(np.text.includes('Scheduled') && np.text.includes('Draft') === false && np.text.includes('upcoming') && np.text.includes('past'), 'the News list shows Scheduled, upcoming and past');
+    // Cross-checks: a page linked from a news post, and a case study a post is about, can't be removed.
+    r = await nf('new-client-signed', { body: 'Read more [about NOVA](/about).\n\nThe first project begins next month.' });
+    ok(r.status === 302, 'a post may link to a live page', errorsOf(r.text));
+    let lh = (await req('/admin/?view=pages')).text;
+    r = await req('/admin/', { method: 'POST', form: { action: 'delete_page', slug: 'about', csrf: csrfOf(lh), base_version: (lh.match(/name="base_version" value="([^"]+)"/) || [])[1] } });
+    ok(r.status === 200 && r.text.includes('Can&#039;t delete /about') && r.text.includes('News: NOVA signs a new client'), 'a page linked from a news post cannot be deleted');
+    lh = (await req(`/admin/?view=edit&slug=${cs.slug}`)).text;
+    r = await req('/admin/', { method: 'POST', form: { action: 'delete_work', slug: cs.slug, csrf: csrfOf(lh) } });
+    ok(r.status === 200 && r.text.includes('Can&#039;t delete this case study') && r.text.includes('News: A new stand at the cardiology congress') && (await req(`/work/${cs.slug}`)).status === 200,
+      'a case study that a news post is about cannot be deleted');
+    const rf = new URLSearchParams(formFields(lh));
+    rf.set('action', 'save_work'); rf.set('slug', `${cs.slug}-renamed`);
+    rf.delete('photo_id[]'); rf.delete('photo_alt[]');
+    cs.photos.forEach((ph) => { rf.append('photo_id[]', ph.id); rf.append('photo_alt[]', ph.alt); });
+    r = await req('/admin/', { method: 'POST', form: rf });
+    ok(r.status === 200 && r.text.includes('Can&#039;t change the address'), 'a case study that a news post is about cannot change its address', errorsOf(r.text));
+    // Photo in use cannot be deleted; deleting a post works for the editor.
+    const navs = ((await req('/')).text.match(/<nav aria-label="Main navigation">(.*?)<\/nav>/s) || [])[1] || '';
+    ok([...navs.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).slice(0, 6).join(' ') === '/about /services /work /full-marketing-package /news /careers', 'crawler menu: About · Services · Work · Full Package · News · Careers');
+    for (const slug of ['future-news', 'stand-at-congress', 'expo-2027', 'expo-last-year', 'new-client-signed']) {
+      const h = (await req('/admin/?view=news')).text;
+      r = await req('/admin/', { method: 'POST', form: { action: 'delete_post', slug, csrf: csrfOf(h), base_version: (h.match(/name="base_version" value="([^"]+)"/) || [])[1] } });
+      ok(r.status === 302 && (await req(`/news/${slug}`)).status === 404, `post ${slug} deleted`);
+    }
+    ok((await req('/news')).text.includes('Nothing here yet'), '/news is empty again after the posts are deleted');
   }
 
   // History: says what was edited, entries can be deleted, "Delete all history" empties it (live content stays).

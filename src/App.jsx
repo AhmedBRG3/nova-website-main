@@ -2,7 +2,7 @@
 //  App.jsx
 //  Root component — owns the preloader state
 //  and routes between Home, Work, Contact, the
-//  case studies and the pages from /admin.
+//  case studies, careers (/careers), news (/news) and the pages from /admin.
 //
 //  When Preloader calls onDone(), we add the
 //  `loaded` class to <body>. Almost every
@@ -41,6 +41,10 @@ import ContactPage from './components/ContactPage';
 import Footer from './components/Footer';
 import ProjectDetail from './components/ProjectDetail';
 import InfoPage from './components/InfoPage';
+import CareersPage from './components/CareersPage';
+import JobPage from './components/JobPage';
+import NewsPage from './components/NewsPage';
+import NewsPost from './components/NewsPost';
 import NotFound from './components/NotFound';
 import ErrorBoundary from './components/ErrorBoundary';
 import CookieBanner from './components/CookieBanner';
@@ -56,6 +60,12 @@ function Pages() {
         <Route path="/work" element={<WorkHub />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/work/:slug" element={<ProjectDetail />} />
+        <Route path="/news" element={<NewsPage />} />
+        <Route path="/news/:slug" element={<NewsPost />} />
+        <Route path="/careers" element={<CareersPage />} />
+        <Route path="/careers/apply" element={<JobPage mode="apply" />} />
+        <Route path="/careers/:slug" element={<JobPage />} />
+        <Route path="/careers/:slug/apply" element={<JobPage mode="apply" />} />
         {/* Pages written in /admin → Pages (/about, /services/brand-identity, …); /work/:slug ranks first */}
         <Route path="/:pageSlug" element={<InfoPage />} />
         <Route path="/:parent/:pageSlug" element={<InfoPage />} />

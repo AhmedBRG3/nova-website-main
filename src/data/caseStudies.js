@@ -55,7 +55,7 @@ function uploadedPhoto(p) {
  * /defaults/home.json (shipped, the content brief's copy) merged with
  * /content/home.json (saved in /admin → Site text). PHP twin: nova_load_site().
  */
-export let SITE = { home: {}, workPage: {}, contactPage: {} };
+export let SITE = { home: {}, workPage: {}, contactPage: {}, careersPage: {}, newsPage: {} };
 
 /** Saved values win key by key and list item by list item (same rules as nova_merge_deep in admin/shared.php). */
 export function mergeDeep(base, over) {
@@ -72,20 +72,37 @@ export function mergeDeep(base, over) {
   return over ?? base;
 }
 
-/** Work page filters. Keep in sync with NOVA_WORK_TYPES / NOVA_SECTORS in admin/shared.php. */
-export const WORK_TYPES = { activations: 'Activations', events: 'Events & Conferences', stands: 'Exhibition Stands' };
+/**
+ * The Work page's subsections (Logos & Branding, Booths & Stands, …), in order: [{ slug, label, intro }].
+ * Edited in /admin → Work subsections (content/categories.json); defaults/categories.json until then.
+ * PHP twin: nova_load_categories() in admin/shared.php.
+ */
+export let WORK_CATEGORIES = [];
+/** Sectors (second filter on the Work page). Keep in sync with NOVA_SECTORS in admin/shared.php. */
 export const SECTORS = { healthcare: 'Healthcare & Pharma', fmcg: 'FMCG & Retail', corporate: 'Corporate & Government', education: 'Education' };
 
-/** A case study's type of work and sector: set in the admin, or sorted from its tag ("Pharma Congress · Exhibition Booth"). */
-export function workKind(cs) {
+/** A subsection's name, or '' if it no longer exists. */
+export const categoryLabel = (slug) => WORK_CATEGORIES.find((c) => c.slug === slug)?.label || '';
+
+/** Subsections sorted from an older case study's tag, or its earlier single `type` (only when none are ticked). */
+function categoriesFromTag(cs) {
+  if (cs?.type) return [cs.type];
   const tag = String(cs?.tag || '');
-  const [first = '', second = ''] = tag.split('·').map((t) => t.trim());
-  let type = cs?.type in WORK_TYPES ? cs.type : '';
-  if (!type) {
-    if (/booth|stand|pavilion/i.test(second || tag)) type = 'stands';
-    else if (/conference|congress session|summit|launch|gala|event/i.test(second)) type = 'events';
-    else if (/activation|experience|awareness|campaign|roadshow|sampling|pop-?up/i.test(second || tag)) type = 'activations';
-  }
+  const second = (tag.split('·')[1] || '').trim();
+  if (/booth|stand|pavilion/i.test(second || tag)) return ['stands'];
+  if (/conference|congress session|summit|launch|gala|event/i.test(second)) return ['events'];
+  if (/activation|experience|awareness|campaign|roadshow|sampling|pop-?up/i.test(second || tag)) return ['activations'];
+  return [];
+}
+
+/**
+ * A case study's subsections (existing ones, in the admin's order), its first one as `type`, and its
+ * sector — set in the admin, or sorted from its tag ("Pharma Congress · Exhibition Booth"). PHP twin: nova_work_kind().
+ */
+export function workKind(cs) {
+  const mine = Array.isArray(cs?.categories) && cs.categories.length ? cs.categories : categoriesFromTag(cs);
+  const categories = WORK_CATEGORIES.map((c) => c.slug).filter((s) => mine.includes(s));
+  const first = String(cs?.tag || '').split('·')[0].trim();
   let sector = cs?.sector in SECTORS ? cs.sector : '';
   if (!sector) {
     if (/pharma|health|medical|hospital/i.test(first)) sector = 'healthcare';
@@ -93,10 +110,10 @@ export function workKind(cs) {
     else if (/public|government|ministry|corporate/i.test(first)) sector = 'corporate';
     else if (/education|school|university/i.test(first)) sector = 'education';
   }
-  return { type, sector };
+  return { categories, type: categories[0] || '', sector };
 }
 
-/** Client logos for the home "Trusted by" strip: [{ id, name, w, h, webp }]. */
+/** Client logos for the home "Trusted by" strip: [{ id, name, w, h, webp, caseStudy? }] (caseStudy: the slug it opens). */
 export let CLIENT_LOGOS = [];
 
 /** Only well-formed logo entries (home list in logos.json, or a page's own `logos`). */
@@ -107,6 +124,44 @@ export function cleanLogos(list) {
 }
 /** Pixel IDs, cookie-bar text and custom code from /admin → Plugins & tracking (see lib/plugins.js). */
 export let PLUGINS = {};
+
+/** Every news post saved in /admin → News (published or not), newest first. */
+export let NEWS = [];
+
+/** Today's date in Cairo (YYYY-MM-DD), the same day the server uses (shared.php sets Africa/Cairo). */
+export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+/** Posts people can see: published and dated today or earlier (PHP twin: nova_open_news). */
+export function openNews() {
+  return NEWS.filter((p) => p.enabled && (p.date || '9999') <= today());
+}
+
+/** An event post is upcoming until its end (or start) date has passed (PHP twin: nova_event_upcoming). */
+export function isUpcoming(p) {
+  const end = p?.event?.end || p?.event?.start || '';
+  return p?.type === 'event' && end !== '' && end >= today();
+}
+
+/** A visible post by its address (/news/<slug>), or undefined. */
+export function getPost(slug) {
+  return openNews().find((p) => p.slug === slug);
+}
+
+export const NEWS_TYPES = { company: 'Company news', project: 'Project highlight', event: 'Event' };
+
+/** Every job saved in /admin → Jobs (open or not), in the admin's order. */
+export let JOBS = [];
+
+/** Jobs people can see and apply to: switched on and not past their closing date (PHP twin: nova_open_jobs). */
+export function openJobs() {
+  const now = today();
+  return JOBS.filter((j) => j.enabled && (!j.closes || j.closes >= now));
+}
+
+/** An open job by its address (/careers/<slug>), or undefined. */
+export function getJob(slug) {
+  return openJobs().find((j) => j.slug === slug);
+}
 
 /** All section pages (enabled or not), defaults merged with live content. */
 export let PAGES = [];
@@ -167,7 +222,7 @@ async function getJson(url) {
 }
 
 export async function loadContent() {
-  const [seo, work, home, siteDefaults, pageDefaults, pageContent, logos, plugins] = await Promise.all([
+  const [seo, work, home, siteDefaults, pageDefaults, pageContent, logos, plugins, jobs, categories, categoryDefaults, news] = await Promise.all([
     getJson('/content/seo.json').catch(() => null),
     getJson('/content/work.json').catch(() => []),
     getJson('/content/home.json').catch(() => null),
@@ -176,12 +231,20 @@ export async function loadContent() {
     getJson('/content/pages.json').catch(() => []),
     getJson('/content/logos.json').catch(() => []),
     getJson('/content/plugins.json').catch(() => null),
+    getJson('/content/jobs.json').catch(() => []),
+    getJson('/content/categories.json').catch(() => null),
+    getJson('/defaults/categories.json').catch(() => []),
+    getJson('/content/news.json').catch(() => []),
   ]);
   if (seo) SEO_CONTENT = seo;
-  SITE = mergeDeep({ home: {}, workPage: {}, contactPage: {} }, mergeDeep(siteDefaults || {}, home && typeof home === 'object' ? home : {}));
+  SITE = mergeDeep({ home: {}, workPage: {}, contactPage: {}, careersPage: {}, newsPage: {} }, mergeDeep(siteDefaults || {}, home && typeof home === 'object' ? home : {}));
   CLIENT_LOGOS = cleanLogos(logos);
   PLUGINS = plugins && typeof plugins === 'object' && !Array.isArray(plugins) ? plugins : {};
   PAGES = mergePages(pageDefaults, pageContent);
+  NEWS = (Array.isArray(news) ? news : []).filter((p) => p && typeof p.slug === 'string').sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  WORK_CATEGORIES = (Array.isArray(categories) ? categories : Array.isArray(categoryDefaults) ? categoryDefaults : [])
+    .filter((c) => c && /^[a-z0-9-]{2,40}$/.test(c.slug || '') && String(c.label || '').trim());
+  JOBS = (Array.isArray(jobs) ? jobs : []).filter((j) => j && typeof j.slug === 'string').sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
   applyHomeContent(home);
   CASE_STUDIES = work
     .map((cs) => ({
@@ -194,7 +257,7 @@ export async function loadContent() {
     CASE_STUDIES.flatMap((cs) => cs.photos.map((base) => [base, cs.slug])),
   );
   UPLOADED_PHOTOS = Object.fromEntries(
-    work.flatMap((cs) => cs.photos.map(uploadedPhoto).filter(Boolean)).map((p) => [p.base, p]),
+    [...work.flatMap((cs) => cs.photos), ...NEWS.map((p) => p.photo)].map(uploadedPhoto).filter(Boolean).map((p) => [p.base, p]),
   );
   UPLOADED_CASE_PHOTOS = [...new Set(CASE_STUDIES.flatMap((cs) => cs.photos))]
     .map((id) => UPLOADED_PHOTOS[id])

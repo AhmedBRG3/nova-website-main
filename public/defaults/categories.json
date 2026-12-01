@@ -1,0 +1,7 @@
+[
+  { "slug": "branding", "label": "Logos & Branding", "intro": "Logos, visual identities and brand guidelines we've designed for our clients." },
+  { "slug": "stands", "label": "Booths & Stands", "intro": "Exhibition stands, booths and installations, designed and built in our own facility." },
+  { "slug": "activations", "label": "Brand Activations", "intro": "Sampling, mall pop-ups, roadshows and in-store experiences that put brands in front of people." },
+  { "slug": "events", "label": "Events & Conferences", "intro": "Product launches, corporate events, and medical and scientific conferences." },
+  { "slug": "digital", "label": "Digital Marketing", "intro": "Social media, paid campaigns, content and websites that keep the conversation going online." }
+]

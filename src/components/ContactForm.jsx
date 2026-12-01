@@ -35,7 +35,7 @@ function validate(v) {
 }
 
 /** A field with its label, optional hint and error message. */
-function Field({ id, label, required, hint, error, children }) {
+export function Field({ id, label, required, hint, error, children }) {
   return (
     <div className={`contact-form-field${error ? ' has-error' : ''}`}>
       <label htmlFor={`field-${id}`}>{label}{!required && <span className="contact-form-optional"> (optional)</span>}</label>

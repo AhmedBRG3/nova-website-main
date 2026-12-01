@@ -96,7 +96,7 @@
       },
       {
         "type": "p",
-        "text": "We're growing across strategy, branding, digital and live experiences. Open roles are posted on our [LinkedIn page](https://www.linkedin.com/company/novaadv/). If the role asks for a portfolio, show us how you think, not just what you've made."
+        "text": "We're growing across strategy, branding, digital and live experiences. Open roles are on our [careers page](/careers) and on our [LinkedIn page](https://www.linkedin.com/company/novaadv/). If the role asks for a portfolio, show us how you think, not just what you've made."
       },
       {
         "type": "cta",
@@ -106,7 +106,7 @@
       {
         "type": "cta",
         "label": "See open roles",
-        "link": "https://www.linkedin.com/company/novaadv/"
+        "link": "/careers"
       }
     ],
     "hero": {
@@ -699,6 +699,11 @@
       "place": "none",
       "label": "Branding",
       "order": 20
+    },
+    "work": {
+      "type": "branding",
+      "title": "Brands we've built",
+      "count": 3
     }
   },
   {
@@ -824,6 +829,11 @@
       "place": "none",
       "label": "Digital",
       "order": 30
+    },
+    "work": {
+      "type": "digital",
+      "title": "Recent digital work",
+      "count": 3
     }
   },
   {

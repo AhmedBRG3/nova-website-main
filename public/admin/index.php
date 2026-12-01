@@ -8,8 +8,8 @@
 //    richtext.php   [text](url) link grammar (shared with ../seo.php)
 //    photos.php     photo + logo uploads
 //    views/*.php    one file per screen
-//  Roles: admin = everything; editor (mediabuyer) = adds pages, logos and pixel IDs,
-//  but no slug changes, no deletes and no custom code.
+//  Roles: admin = everything; editor (mediabuyer) = adds pages, jobs, logos and pixel IDs
+//  and reads applications, but no slug changes, no case-study deletes and no custom code.
 // ─────────────────────────────────────────
 declare(strict_types=1);
 define('NOVA_ADMIN', true);
@@ -22,6 +22,10 @@ require __DIR__ . '/views/history.php';
 require __DIR__ . '/views/pages.php';
 require __DIR__ . '/views/logos.php';
 require __DIR__ . '/views/plugins.php';
+require __DIR__ . '/views/jobs.php';
+require __DIR__ . '/views/news.php';
+require __DIR__ . '/views/categories.php';
+require __DIR__ . '/views/applications.php';
 
 start_session();
 header('X-Frame-Options: DENY');
@@ -97,6 +101,13 @@ if ($isPost && !hash_equals(csrf(), (string)($_POST['csrf'] ?? ''))) {
     page('<div class="err">Session expired. Go back and reload the page.</div>', true);
 }
 
+// ---------- CV download (login required; the file never has a public address) ----------
+if (isset($_GET['download'])) {
+    download_cv((string)$_GET['download']);
+    http_response_code(404);
+    page('<div class="err">That CV was not found.</div>', true);
+}
+
 // ---------- live preview for rich fields (JSON) ----------
 if ($action === 'preview') {
     $text = clean_text($_POST['text'] ?? '');
@@ -115,7 +126,8 @@ $slug = (string)($_GET['slug'] ?? '');
 $draft = null;
 $notices = ['deleted' => 'Deleted.', 'restored' => 'Restored — live now.', 'created' => 'Page added. It stays hidden until you fill it in and tick “Page is live”.',
             'pdf' => 'The PDF version is back on its pages, and they are live.', 'pagerestored' => 'Page restored with its original text.',
-            'histdeleted' => 'History entry deleted.', 'histcleared' => 'All history deleted.'];
+            'histdeleted' => 'History entry deleted.', 'histcleared' => 'All history deleted.', 'jobsaved' => 'Job saved.', 'postsaved' => 'Post saved.',
+            'appdeleted' => 'Application deleted.', 'purged' => 'Old applications deleted.'];
 $notice = isset($_GET['done']) ? ($notices[$_GET['done']] ?? 'Saved — live now.') : '';
 
 switch ($action) {
@@ -138,8 +150,50 @@ switch ($action) {
         break;
     case 'delete_work':
         if (!$isAdmin) { $errors[] = 'Only an admin can delete case studies.'; break; }
+        if ($used = case_study_used_by((string)($_POST['slug'] ?? ''))) {
+            $errors[] = "Can't delete this case study: these link to it (" . implode('; ', $used) . '). Change those first.';
+            $view = 'edit'; $slug = (string)($_POST['slug'] ?? '');
+            break;
+        }
         delete_work((string)($_POST['slug'] ?? ''));
         header('Location: /admin/?view=work&done=deleted'); exit;
+    case 'save_categories':
+        [$errors, $draft] = save_categories($_POST);
+        $view = 'categories';
+        if (!$errors) { header('Location: /admin/?view=categories&done=1'); exit; }
+        break;
+    case 'save_post':
+        [$errors, $draft] = save_post($_POST);
+        $slug = (string)($_POST['orig_slug'] ?? '');
+        if (!$errors) { header('Location: /admin/?view=post&slug=' . urlencode($draft['slug']) . '&done=postsaved'); exit; }
+        $view = 'post';
+        break;
+    case 'delete_post':
+        $view = 'news';
+        $err = delete_post((string)($_POST['slug'] ?? ''), $_POST['base_version'] ?? null);
+        if ($err === null) { header('Location: /admin/?view=news&done=deleted'); exit; }
+        $errors[] = $err;
+        break;
+    case 'save_job':
+        [$errors, $draft] = save_job($_POST);
+        $slug = (string)($_POST['orig_slug'] ?? '');
+        if (!$errors) { header('Location: /admin/?view=job&slug=' . urlencode($draft['slug']) . '&done=jobsaved'); exit; }
+        $view = 'job';
+        break;
+    case 'delete_job':
+        $view = 'jobs';
+        $err = delete_job((string)($_POST['slug'] ?? ''), $_POST['base_version'] ?? null);
+        if ($err === null) { header('Location: /admin/?view=jobs&done=deleted'); exit; }
+        $errors[] = $err;
+        break;
+    case 'delete_application':
+        $err = delete_application((string)($_POST['id'] ?? ''));
+        if ($err === null) { header('Location: /admin/?view=applications&done=appdeleted'); exit; }
+        $errors[] = $err; $view = 'applications';
+        break;
+    case 'purge_applications':
+        purge_applications();
+        header('Location: /admin/?view=applications&done=purged'); exit;
     case 'save_page':
         [$errors, $draft] = save_page($_POST);
         $slug = (string)($_POST['slug'] ?? '');
@@ -215,6 +269,13 @@ switch ($view) {
     case 'history': $b .= view_history(); break;
     case 'pages':   $b .= view_pages_list($isAdmin, $draft); break;
     case 'page':    $b .= view_page_edit($slug, $draft, $isAdmin, isset($_GET['starter'])); break;
+    case 'categories': $b .= view_categories($draft); break;
+    case 'news':    $b .= view_news_list(); break;
+    case 'post':    $b .= view_post_edit($slug, $draft); break;
+    case 'jobs':    $b .= view_jobs_list(); break;
+    case 'job':     $b .= view_job_edit($slug, $draft); break;
+    case 'applications': $b .= view_applications((string)($_GET['job'] ?? '')); break;
+    case 'application':  $b .= view_application((string)($_GET['id'] ?? '')); break;
     case 'logos':   $b .= view_logos($draft); break;
     case 'plugins': $b .= view_plugins($draft, $isAdmin); break;
     default:
@@ -222,7 +283,11 @@ switch ($view) {
             . '<a class="btn" href="/admin/?view=text">Site text (Home, Work, Contact)</a> '
             . '<a class="btn" href="/admin/?view=seo">Home page SEO</a> '
             . '<a class="btn" href="/admin/?view=work">Case studies</a> '
+            . '<a class="btn" href="/admin/?view=categories">Work subsections</a> '
             . '<a class="btn" href="/admin/?view=pages">Pages</a> '
+            . '<a class="btn" href="/admin/?view=news">News</a> '
+            . '<a class="btn" href="/admin/?view=jobs">Jobs</a> '
+            . '<a class="btn" href="/admin/?view=applications">Applications' . (($n = new_application_count()) ? ' (' . $n . ' new)' : '') . '</a> '
             . '<a class="btn" href="/admin/?view=logos">Client logos</a> '
             . '<a class="btn" href="/admin/?view=plugins">Plugins &amp; tracking</a></p>'
             . '<p class="hint">Changes go live as soon as you save. Made a mistake? <a href="/admin/?view=history">History</a> restores any earlier version.</p></div>';

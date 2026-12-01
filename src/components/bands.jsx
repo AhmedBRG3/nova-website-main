@@ -12,7 +12,7 @@
 //    • everything else is text.
 // ─────────────────────────────────────────
 import { Link } from 'react-router-dom';
-import { CASE_STUDIES, SITE, getCaseStudy, getPage, getWorkPhoto, workKind, WORK_TYPES } from '../data/caseStudies';
+import { CASE_STUDIES, SITE, categoryLabel, getCaseStudy, getJob, getPage, getPost, getWorkPhoto, workKind } from '../data/caseStudies';
 import { whatsappUrl } from '../data';
 import useReveal from '../hooks/useReveal';
 import RichText from './RichText';
@@ -28,9 +28,13 @@ export function isLive(to) {
   if (!to) return false;
   if (/^(https?:|mailto:|tel:)/.test(to)) return true;
   const path = to.split('#')[0];
-  if (path === '' || path === '/' || path === '/work' || path === '/contact') return true;
+  if (path === '' || path === '/' || path === '/work' || path === '/contact' || path === '/careers' || path === '/news') return true;
   const m = /^\/work\/([a-z0-9-]+)$/.exec(path);
   if (m) return !!getCaseStudy(m[1]);
+  const job = /^\/careers\/([a-z0-9-]+)$/.exec(path);
+  if (job) return !!getJob(job[1]);
+  const post = /^\/news\/([a-z0-9-]+)$/.exec(path);
+  if (post) return !!getPost(post[1]);
   return !!getPage(path.replace(/^\//, ''));
 }
 
@@ -147,6 +151,12 @@ export function LinkCard({ title, text, to, i = 0, as: Tag = 'article', classNam
   );
 }
 
+/** A job's facts as small chips: team, location, type, where the work happens. */
+export function JobMeta({ job }) {
+  const facts = [job.team, job.location, job.type, job.workplace].filter(Boolean);
+  return <ul className="job-meta" aria-label="Job details">{facts.map((f) => <li key={f}>{f}</li>)}</ul>;
+}
+
 /** Numbered feature cards ("Why NOVA"): [{ title, text }]. `wideFirst` gives the first card more room. */
 export function FeatureCards({ items, wideFirst = false }) {
   return (
@@ -184,7 +194,7 @@ export function CaseCard({ cs, i = 0 }) {
         )}
       </div>
       <div className="case-card-body">
-        <span className="case-card-type">{WORK_TYPES[type] || String(cs.tag || '').split('·').pop().trim()}</span>
+        <span className="case-card-type">{categoryLabel(type) || String(cs.tag || '').split('·').pop().trim()}</span>
         <h3 className="case-card-client"><Link to={`/work/${cs.slug}`} className="case-card-a">{cs.client}</Link></h3>
         <p className="case-card-project">{cs.project}</p>
         {line && <p className="case-card-result">{line}</p>}
@@ -194,7 +204,7 @@ export function CaseCard({ cs, i = 0 }) {
 }
 
 /** Case studies of one type ('' = any), in their order. */
-export const caseStudiesOf = (type, count) => CASE_STUDIES.filter((c) => !type || workKind(c).type === type).slice(0, count);
+export const caseStudiesOf = (type, count) => CASE_STUDIES.filter((c) => !type || workKind(c).categories.includes(type)).slice(0, count);
 
 // ── Content blocks (pages written in /admin → Pages) ──
 

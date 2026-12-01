@@ -300,6 +300,9 @@ function photo_used_by(string $id): array {
     foreach (read_content('work.json') as $c) {
         if (in_array($id, array_column($c['photos'] ?? [], 'id'), true)) $hits[] = 'Case study: ' . ($c['project'] ?? '') . ' (/work/' . ($c['slug'] ?? '') . ')';
     }
+    foreach (read_content('news.json') as $n) {
+        if (($n['photo']['id'] ?? '') === $id) $hits[] = 'News: ' . ($n['title'] ?? '') . ' (/news/' . ($n['slug'] ?? '') . ')';
+    }
     return $hits;
 }
 

@@ -11,8 +11,9 @@ require __DIR__ . '/shared.php';
 
 define('ROOT', dirname(__DIR__));
 // Local dev keeps users/backups/logs outside public/ (see vite.config.js).
-define('DATA', getenv('NOVA_ADMIN_DATA') ?: __DIR__ . '/data');
-const CONTENT_FILES = ['home.json', 'logos.json', 'pages.json', 'plugins.json', 'seo.json', 'work.json'];
+define('DATA', nova_data_dir());
+define('APPLICATIONS', DATA . '/applications');
+const CONTENT_FILES = ['categories.json', 'home.json', 'jobs.json', 'news.json', 'logos.json', 'pages.json', 'plugins.json', 'seo.json', 'work.json'];
 const KEEP_BACKUPS = 40;
 
 @mkdir(DATA . '/backups', 0750, true);
@@ -132,7 +133,7 @@ function page_slugs(): array {
 }
 
 // First URL segments that belong to the site itself, never to a page.
-const RESERVED_SLUGS = ['admin', 'content', 'defaults', 'work', 'contact', 'uploads', 'assets', 'ar', 'api', 'index', 'seo', 'sitemap', 'robots'];
+const RESERVED_SLUGS = ['admin', 'content', 'defaults', 'work', 'contact', 'careers', 'news', 'uploads', 'assets', 'ar', 'api', 'index', 'seo', 'sitemap', 'robots'];
 
 /** Null if $slug is a valid new page URL (e.g. "pricing" or "services/seo"), else the reason. */
 function page_slug_error(string $slug): ?string {

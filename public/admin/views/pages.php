@@ -67,8 +67,8 @@ function reset_pdf_pages($baseVersion): ?string {
     $out = [];
     foreach (read_content('pages.json') as $p) {
         if (!in_array($p['slug'] ?? '', $pdf, true)) { $out[] = $p; continue; }
-        $keep = array_intersect_key($p, array_flip(['slug', 'logos', 'logoTitle', 'logoPlace']));
-        if (!empty($keep['logos'])) $out[] = $keep;
+        $keep = array_intersect_key($p, array_flip(['slug', 'logos', 'logoMode', 'clientNames', 'logoTitle', 'logoPlace']));
+        if (!empty($keep['logos']) || !empty($keep['clientNames'])) $out[] = $keep;
     }
     write_content('pages.json', $out, 'PDF version put back on ' . count($pdf) . ' pages');
     audit('put the PDF version back on ' . count($pdf) . ' pages');
@@ -121,9 +121,12 @@ function links_to_page(string $slug, array $pages): array {
     $needle = '#\]\(/' . preg_quote($slug, '#') . '[)\#]#';
     $hits = [];
     // Only the text the site shows (older keys left in home.json are ignored).
-    $site = array_intersect_key(nova_load_site(ROOT), ['home' => 1, 'workPage' => 1, 'contactPage' => 1]);
+    $site = array_intersect_key(nova_load_site(ROOT), ['home' => 1, 'workPage' => 1, 'contactPage' => 1, 'careersPage' => 1, 'newsPage' => 1]);
     if (preg_match($needle, json_encode($site, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))) $hits[] = 'Site text';
-    foreach (read_content('work.json') as $c) if (preg_match($needle, (string)($c['summary'] ?? ''))) $hits[] = 'Case study: ' . $c['project'];
+    foreach (read_content('work.json') as $c) if (preg_match($needle, json_encode($c, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))) $hits[] = 'Case study: ' . $c['project'];
+    // News posts and jobs that are visible (drafts can be fixed before they go live).
+    foreach (nova_open_news(ROOT) as $n) if (preg_match($needle, (string)($n['summary'] ?? '') . ' ' . (string)($n['body'] ?? ''))) $hits[] = 'News: ' . $n['title'];
+    foreach (nova_open_jobs(ROOT) as $j) if (preg_match($needle, json_encode($j, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))) $hits[] = 'Job: ' . $j['title'];
     foreach ($pages as $p) {
         if ($p['slug'] === $slug || empty($p['enabled'])) continue;
         foreach (page_hrefs($p) as $h) {
@@ -244,9 +247,18 @@ function save_page(array $in): array {
     }
     $page['hero'] = $hero;
 
-    // This page's own client-logo strip (the home page strip is edited in Admin → Client logos).
-    [$logoErrors, $page['logos']] = check_logos($in, null);
-    foreach ($logoErrors as $m) $errors[] = "Client logos — $m";
+    // This page's own client strip (the home page strip is edited in Admin → Client logos):
+    // uploaded logos, or client names picked from the case studies (each opens its case study).
+    $page['logoMode'] = ($in['logo_mode'] ?? '') === 'names' ? 'names' : 'logos';
+    if ($page['logoMode'] === 'names') {
+        [$nameErrors, $page['clientNames']] = check_client_names($in);
+        foreach ($nameErrors as $m) $errors[] = "Client names — $m";
+        $page['logos'] = [];
+    } else {
+        [$logoErrors, $page['logos']] = check_logos($in, null);
+        foreach ($logoErrors as $m) $errors[] = "Client logos — $m";
+        $page['clientNames'] = [];
+    }
     $page['logoTitle'] = one_line($in['logo_title'] ?? '');
     // Where the strip goes: under the hero, after one of the page's headings (after-N), or at the end.
     $place = (string)($in['logo_place'] ?? 'top');
@@ -477,7 +489,12 @@ function render_page_preview(array $p): string {
        . '</div>';
     // This page's logo strip, where it will appear (light logos on the dark strip, like the site).
     $strip = '';
-    if (!empty($p['logos'])) {
+    $names = array_values(array_filter(array_map(function ($slug) { return logo_cases()[$slug]['client'] ?? null; }, ($p['logoMode'] ?? '') === 'names' ? (array)($p['clientNames'] ?? []) : [])));
+    if ($names) {
+        $strip = '<div style="background:#0A0806;border-radius:8px;padding:14px 16px;margin:16px 0;text-align:center">'
+            . '<p style="margin:0 0 10px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#b8ac8c">' . e(($p['logoTitle'] ?? '') ?: PAGE_LOGO_TITLE) . '</p>'
+            . '<p style="margin:0;font-family:Georgia,serif;font-style:italic;font-size:20px;color:#cfc3a5">' . e(implode('  ◆  ', $names)) . '</p></div>';
+    } elseif (($p['logoMode'] ?? '') !== 'names' && !empty($p['logos'])) {
         $strip = '<div style="background:#0A0806;border-radius:8px;padding:14px 16px;margin:16px 0;text-align:center">'
             . '<p style="margin:0 0 10px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#b8ac8c">' . e(($p['logoTitle'] ?? '') ?: PAGE_LOGO_TITLE) . '</p>'
             . '<div style="display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:center;align-items:center">';
@@ -539,15 +556,24 @@ function view_page_edit(string $slug, ?array $draft, bool $isAdmin, bool $starte
     // This page's own logo strip. Each page has its own list; the home page's is in Admin → Client logos.
     $place = (string)($p['logoPlace'] ?? 'top');
     $heads = []; foreach ($p['blocks'] ?? [] as $bl) if (($bl['type'] ?? '') === 'h2') $heads[] = (string)$bl['text'];
-    $b .= '<fieldset id="client-logos"><legend>Client logos on this page</legend>'
-        . '<p class="hint" style="margin-top:4px">A scrolling strip of client logos for this page only — every page can show different ones. '
-        . 'No logos = no strip. (The home page strip is edited in <a href="/admin/?view=logos">Client logos</a>.)</p>'
-        . '<div class="two">' . plain_field('logo_title', 'Title above the logos', (string)($p['logoTitle'] ?? ''), 0, 60, 'Empty = “' . PAGE_LOGO_TITLE . '”.')
+    $mode = ($p['logoMode'] ?? '') === 'names' ? 'names' : 'logos';
+    $b .= '<fieldset id="client-logos"><legend>Clients strip on this page</legend>'
+        . '<p class="hint" style="margin-top:4px">A scrolling strip of clients for this page only — every page can show different ones. '
+        . 'Nothing chosen = no strip. (The home page strip is edited in <a href="/admin/?view=logos">Client logos</a>.)</p>'
+        . '<div class="radio-row" role="radiogroup" aria-label="The strip shows">'
+        . '<label><input type="radio" name="logo_mode" value="names"' . ($mode === 'names' ? ' checked' : '') . ' data-strip-mode> Client names <span class="hint">(picked from the case studies; each opens its case study)</span></label>'
+        . '<label><input type="radio" name="logo_mode" value="logos"' . ($mode === 'logos' ? ' checked' : '') . ' data-strip-mode> Uploaded logos</label></div>'
+        . '<div class="two">' . plain_field('logo_title', 'Title above the strip', (string)($p['logoTitle'] ?? ''), 0, 60, 'Empty = “' . PAGE_LOGO_TITLE . '”.')
         . '<div><label for="logo-place">Where on the page</label><select id="logo-place" name="logo_place">'
         . '<option value="top"' . ($place === 'top' ? ' selected' : '') . '>Under the hero</option>'
         . implode('', array_map(function ($h, $i) use ($place) { return '<option value="after-' . ($i + 1) . '"' . ($place === 'after-' . ($i + 1) ? ' selected' : '') . '>After the section “' . e($h) . '”</option>'; }, $heads, array_keys($heads)))
         . '<option value="end"' . ($place === 'end' ? ' selected' : '') . '>Before the closing call to action at the end</option></select></div></div>'
-        . logo_manager((array)($p['logos'] ?? [])) . '</fieldset>';
+        . '<div data-strip-part="names"' . ($mode === 'names' ? '' : ' hidden') . '>' . client_names_manager((array)($p['clientNames'] ?? [])) . '</div>'
+        . '<div data-strip-part="logos"' . ($mode === 'logos' ? '' : ' hidden') . '>' . logo_manager((array)($p['logos'] ?? [])) . '</div>'
+        . '<style>.radio-row{display:flex;flex-wrap:wrap;gap:8px 24px;margin:12px 0 4px}.radio-row label{margin:0;font-weight:400;display:flex;gap:6px;align-items:center}</style>'
+        . '<script>(function(){var f=document.getElementById("client-logos");if(!f)return;function show(){var m=(f.querySelector("[data-strip-mode]:checked")||{}).value;'
+        . 'f.querySelectorAll("[data-strip-part]").forEach(function(d){d.hidden=d.getAttribute("data-strip-part")!==m})}f.addEventListener("change",function(e){if(e.target.matches("[data-strip-mode]"))show()})})();</script>'
+        . '</fieldset>';
 
     $b .= '<fieldset><legend>Where it appears</legend>';
     if (owns_menu_tab($saved)) {

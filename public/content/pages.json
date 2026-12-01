@@ -96,7 +96,7 @@
             },
             {
                 "type": "p",
-                "text": "We're growing across strategy, branding, digital and live experiences. Open roles are posted on our [LinkedIn page](https://www.linkedin.com/company/novaadv/). If the role asks for a portfolio, show us how you think, not just what you've made."
+                "text": "We're growing across strategy, branding, digital and live experiences. Open roles are on our [careers page](/careers) and on our [LinkedIn page](https://www.linkedin.com/company/novaadv/). If the role asks for a portfolio, show us how you think, not just what you've made."
             },
             {
                 "type": "cta",
@@ -106,7 +106,7 @@
             {
                 "type": "cta",
                 "label": "See open roles",
-                "link": "https://www.linkedin.com/company/novaadv/"
+                "link": "/careers"
             }
         ],
         "hero": {
@@ -120,8 +120,23 @@
             "services/experiences"
         ],
         "logos": [],
+        "logoMode": "names",
+        "clientNames": [
+            "ofev-boehringer-ingelheim",
+            "natinda-beauty-experience",
+            "moh-protect-your-colon",
+            "amgen-evenity-prolia",
+            "vyndamax-pfizer",
+            "education-expo-jeddah",
+            "gsk-keppra-epilepsy",
+            "telfast-sanofi",
+            "savvy-outdoor-activation",
+            "msd-ministry-of-defense",
+            "attieh-medico",
+            "novo-nordisk-growth-summit"
+        ],
         "logoTitle": "",
-        "logoPlace": "top"
+        "logoPlace": "end"
     },
     {
         "slug": "services",
@@ -187,14 +202,14 @@
                 ]
             }
         ],
-        "logos": [],
-        "logoTitle": "",
-        "logoPlace": "top",
         "menu": {
             "place": "top",
             "label": "Services",
             "order": 20
-        }
+        },
+        "logos": [],
+        "logoTitle": "",
+        "logoPlace": "top"
     },
     {
         "slug": "philosophy",
@@ -749,6 +764,11 @@
             "label": "Branding",
             "order": 20
         },
+        "work": {
+            "type": "branding",
+            "title": "Brands we've built",
+            "count": 3
+        },
         "logos": [],
         "logoTitle": "",
         "logoPlace": "top"
@@ -876,6 +896,11 @@
             "place": "none",
             "label": "Digital",
             "order": 30
+        },
+        "work": {
+            "type": "digital",
+            "title": "Recent digital work",
+            "count": 3
         },
         "logos": [],
         "logoTitle": "",

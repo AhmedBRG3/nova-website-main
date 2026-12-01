@@ -21,16 +21,18 @@
 //       when there are none.
 //    4. The page's call-to-action block (its button + WhatsApp + Book a
 //       call), then links to related pages.
-//  Optional: the page's own client-logo strip (LogoMarquee), under the
-//  hero or just before the call to action (set in the editor).
+//  Optional: the page's own clients strip — uploaded logos (LogoMarquee) or
+//  client names picked from the case studies (NameMarquee, each opening its
+//  case study) — under the hero, after a section or before the call to
+//  action (set in the editor).
 // ─────────────────────────────────────────
 import { useParams } from 'react-router-dom';
 import { Link } from 'react-router-dom';
-import { cleanLogos, enabledPages, getPage } from '../data/caseStudies';
+import { cleanLogos, enabledPages, getCaseStudy, getPage } from '../data/caseStudies';
 import useSeo from '../hooks/useSeo';
 import useReveal from '../hooks/useReveal';
 import NotFound from './NotFound';
-import LogoMarquee from './LogoMarquee';
+import LogoMarquee, { NameMarquee } from './LogoMarquee';
 import PageHero from './PageHero';
 import { Actions, Band, Blocks, PageTitle, CaseCard, FeatureCards, Head, Accent, acc, caseStudiesOf, pad } from './bands';
 
@@ -167,16 +169,21 @@ function WorkBand({ work, tone }) {
   );
 }
 
-/** This page's own client logos, as a full-width strip that fades in when scrolled to. */
-function PageLogos({ logos, title }) {
+/** This page's own client strip (logos, or client names), full width, fading in when scrolled to. */
+function PageLogos({ logos, names, title }) {
   const ref = useReveal();
   return (
-    <section ref={ref} className="page-logos rv" aria-labelledby="page-logos-title">
+    <section ref={ref} className={`page-logos rv${names ? ' page-names' : ''}`} aria-labelledby="page-logos-title">
       <p id="page-logos-title" className="ticker-label">{title || PAGE_LOGO_TITLE}</p>
-      <LogoMarquee logos={logos} />
+      {names ? <NameMarquee items={names} /> : <LogoMarquee logos={logos} />}
     </section>
   );
 }
+
+/** Client names chosen for a page: the client of each case study that still exists. */
+const pageNames = (slugs) => (Array.isArray(slugs) ? slugs : [])
+  .map((s) => getCaseStudy(s)).filter((cs) => cs && cs.client)
+  .map((cs) => ({ name: cs.client, caseStudy: cs.slug }));
 
 /** The page's call-to-action block, e.g. [Start your brand] · WhatsApp us · Book a call. */
 function Closing({ hero }) {
@@ -230,8 +237,11 @@ function InfoPageView({ slug }) {
   const related = Array.isArray(page.related)
     ? page.related.map(getPage).filter(Boolean)
     : enabledPages().filter((p) => p.slug !== page.slug);
-  const logos = cleanLogos(page.logos);
-  const strip = logos.length > 0 && <PageLogos logos={logos} title={page.logoTitle} />;
+  const names = page.logoMode === 'names' ? pageNames(page.clientNames) : null;
+  const logos = names ? [] : cleanLogos(page.logos);
+  const strip = names
+    ? names.length > 0 && <PageLogos names={names} title={page.logoTitle} />
+    : logos.length > 0 && <PageLogos logos={logos} title={page.logoTitle} />;
   // "after-N": the strip follows the section started by the Nth heading ("Who we work with").
   const afterMatch = /^after-(\d+)$/.exec(page.logoPlace || '');
   const afterN = afterMatch ? Number(afterMatch[1]) : 0;

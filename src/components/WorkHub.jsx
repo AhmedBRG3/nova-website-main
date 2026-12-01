@@ -1,52 +1,83 @@
 // ─────────────────────────────────────────
-//  WorkHub — /work, every case study (the content brief's Work page).
-//  Filters: All · Activations · Events & Conferences · Exhibition Stands ·
-//  Healthcare & Pharma · FMCG & Retail · Corporate & Government · Education
-//  (type of work and sector are set per case study in /admin, or sorted
-//  from its tag). A filter with no projects is shown disabled. The choice
-//  is kept in the address (?filter=stands) so it can be shared.
-//  Cards: photo, client, type of work, one-line result; each opens the case.
+//  WorkHub — /work, every case study, split into subsections.
+//  Tabs: All · then each subsection set in /admin → Work subsections (Logos &
+//  Branding, Booths & Stands, Digital Marketing, …), one at a time, with its
+//  short intro. Subsections with no projects yet are not shown. A project can
+//  be in several subsections (ticked per case study in /admin).
+//  Second filter: sector (Healthcare & Pharma, FMCG & Retail, …), counted
+//  within the chosen subsection; a sector with no projects there is disabled.
+//  The choice is kept in the address (?category=stands&sector=healthcare) so
+//  it can be shared; the older ?filter=… links still work.
+//  Cards: photo, client, subsection, one-line result; each opens the case.
 // ─────────────────────────────────────────
 import { useSearchParams } from 'react-router-dom';
-import { CASE_STUDIES, SECTORS, SITE, WORK_TYPES, workKind } from '../data/caseStudies';
+import { CASE_STUDIES, SECTORS, SITE, WORK_CATEGORIES, workKind } from '../data/caseStudies';
 import useSeo from '../hooks/useSeo';
 import PageHero from './PageHero';
-import { Actions, Band, CaseCard, PageTitle } from './bands';
+import { Accent, Actions, Band, CaseCard, PageTitle } from './bands';
 
-const FILTERS = [['', 'All'], ...Object.entries(WORK_TYPES), ...Object.entries(SECTORS)];
+const inCategory = (cs, slug) => !slug || workKind(cs).categories.includes(slug);
+const inSector = (cs, key) => !key || workKind(cs).sector === key;
 
 export default function WorkHub() {
   const w = SITE.workPage || {};
   const [params, setParams] = useSearchParams();
-  const active = FILTERS.some(([k]) => k === params.get('filter')) ? params.get('filter') : '';
-  useSeo({ title: w.seoTitle || 'Our Work | NOVA', description: w.seoDescription || '', path: '/work' });
+  useSeo({ title: w.seoTitle || 'Cases | NOVA', description: w.seoDescription || '', path: '/work' });
 
-  const matches = (cs, key) => {
-    if (!key) return true;
-    const k = workKind(cs);
-    return k.type === key || k.sector === key;
+  // Subsections that have at least one project, in the admin's order.
+  const tabs = WORK_CATEGORIES.filter((c) => CASE_STUDIES.some((cs) => inCategory(cs, c.slug)));
+  const legacy = params.get('filter') || ''; // links from before the subsections (?filter=stands / ?filter=healthcare)
+  const askedCat = params.get('category') || (tabs.some((c) => c.slug === legacy) ? legacy : '');
+  const askedSector = params.get('sector') || (legacy in SECTORS ? legacy : '');
+  const category = tabs.some((c) => c.slug === askedCat) ? askedCat : '';
+  const sector = askedSector in SECTORS ? askedSector : '';
+  const current = tabs.find((c) => c.slug === category);
+
+  const inTab = CASE_STUDIES.filter((cs) => inCategory(cs, category));
+  const shown = inTab.filter((cs) => inSector(cs, sector));
+  const sectors = Object.entries(SECTORS).map(([key, label]) => [key, label, inTab.filter((cs) => inSector(cs, key)).length]);
+
+  const choose = (next) => {
+    const merged = { category, sector, ...next };
+    setParams(Object.fromEntries(Object.entries(merged).filter(([, v]) => v)), { replace: true, preventScrollReset: true });
   };
-  const shown = CASE_STUDIES.filter((cs) => matches(cs, active));
-  const choose = (key) => setParams(key ? { filter: key } : {}, { replace: true, preventScrollReset: true });
 
   return (
     <article className="info-page work-hub" aria-labelledby="page-title">
-      <PageHero title={w.title || 'Our work'} sub={w.text} back={{ to: '/', label: 'Home' }} />
-      <PageTitle text="Our Work" />
+      <PageHero title={w.title || 'Cases'} sub={w.text} back={{ to: '/', label: 'Home' }} />
+      <PageTitle text="Success Stories" />
 
       <Band tone="intro" aria-label="Case studies">
-        <div className="work-filters" role="group" aria-label="Filter the projects">
-          {FILTERS.map(([key, label]) => {
-            const count = CASE_STUDIES.filter((cs) => matches(cs, key)).length;
-            return (
-              <button key={key || 'all'} type="button" className="work-filter" aria-pressed={active === key} disabled={!count} onClick={() => choose(key)}>
-                {label}<span aria-hidden="true">{count}</span>
+        {tabs.length > 0 && (
+          <nav className="work-tabs" aria-label="Work subsections">
+            {[{ slug: '', label: 'All' }, ...tabs].map((c) => (
+              <button key={c.slug || 'all'} type="button" className="work-tab" aria-pressed={category === c.slug}
+                onClick={() => choose({ category: c.slug, sector: '' })}>
+                {c.label}<span aria-hidden="true">{CASE_STUDIES.filter((cs) => inCategory(cs, c.slug)).length}</span>
               </button>
-            );
-          })}
+            ))}
+          </nav>
+        )}
+
+        {current && (
+          <header className="work-tab-head">
+            <h2 className="info-h2"><Accent text={current.label} /></h2>
+            {current.intro && <p className="work-tab-intro">{current.intro}</p>}
+          </header>
+        )}
+
+        <div className="work-filters work-sectors" role="group" aria-label="Filter by sector">
+          <button type="button" className="work-filter" aria-pressed={!sector} onClick={() => choose({ sector: '' })}>All sectors</button>
+          {sectors.map(([key, label, count]) => (
+            <button key={key} type="button" className="work-filter" aria-pressed={sector === key} disabled={!count} onClick={() => choose({ sector: key })}>
+              {label}<span aria-hidden="true">{count}</span>
+            </button>
+          ))}
         </div>
         <p className="vh" role="status">{shown.length} projects shown</p>
-        <div className="case-grid">{shown.map((cs, i) => <CaseCard key={cs.slug} cs={cs} i={i} />)}</div>
+        {shown.length > 0
+          ? <div className="case-grid">{shown.map((cs, i) => <CaseCard key={cs.slug} cs={cs} i={i} />)}</div>
+          : <p className="job-empty">No projects here yet.</p>}
       </Band>
 
       <section className="info-closing" aria-labelledby="work-cta">

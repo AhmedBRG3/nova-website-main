@@ -1,0 +1,25 @@
+[
+    {
+        "slug": "mock-new-stand-cardiology-congress",
+        "enabled": true,
+        "type": "project",
+        "date": "2026-11-28",
+        "title": "A new curved stand at the cardiology congress",
+        "summary": "Mock post for testing the News page. We designed and built a curved exhibition stand with an LED wall in our own Nasr City facility.",
+        "body": "Mock post for testing the News page.\n\nThe stand was designed, built and installed by one NOVA team, from the first sketch to opening day.",
+        "photo": {
+            "id": "work-01",
+            "alt": "NOVA exhibition stand with a curved LED wall at a medical congress in Cairo"
+        },
+        "caseStudy": "ofev-boehringer-ingelheim"
+    },
+    {
+        "slug": "mock-new-office-announcement",
+        "enabled": true,
+        "type": "company",
+        "date": "2026-11-21",
+        "title": "NOVA is growing: new team members join in Cairo",
+        "summary": "Mock post for testing the News page. Three new specialists join our strategy, design and digital teams this month.",
+        "body": "Mock post for testing the News page.\n\nWe are growing across strategy, branding, digital and live experiences."
+    }
+]

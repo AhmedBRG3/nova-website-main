@@ -7,6 +7,7 @@
 // language and the project type, so NOVA can see which pages bring qualified leads.
 // Change $TO if leads should go to a different inbox.
 $TO = 'info@novaadv.com';
+require __DIR__ . '/admin/shared.php'; // nova_mail()
 
 // Keep in sync with PROJECT_TYPES in ContactForm.jsx. No weddings or private
 // parties: NOVA works on business projects only.
@@ -52,7 +53,6 @@ $ipFile = sys_get_temp_dir() . '/nova_cf_' . md5($_SERVER['REMOTE_ADDR'] ?? 'x')
 if (file_exists($ipFile) && time() - filemtime($ipFile) < 30) fail(429, 'Please wait a moment and try again.');
 @touch($ipFile);
 
-$host = preg_replace('/^www\./', '', $_SERVER['HTTP_HOST'] ?? 'novaadv.com');
 $subject = 'New project enquiry: ' . $f['type'] . ' — ' . $f['company'];
 $lines = [
     'Full name' => $f['name'], 'Company' => $f['company'], 'Role' => $f['role'], 'Work email' => $f['email'],
@@ -62,11 +62,6 @@ $body = '';
 foreach ($lines as $k => $v) if ($v !== '') $body .= "$k: $v\n";
 $body .= "\n" . ($details !== '' ? $details : '(no details given)') . "\n\n--\n"
        . 'Sent from ' . ($f['page'] !== '' ? $f['page'] : 'the website') . ' (' . ($f['language'] !== '' ? $f['language'] : 'en') . "). Consent to be contacted: yes.\n";
-$headers = [
-    'From: NOVA Website <no-reply@' . $host . '>',
-    'Reply-To: ' . $f['name'] . ' <' . $f['email'] . '>',
-    'Content-Type: text/plain; charset=UTF-8',
-];
 
-if (!mail($TO, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, implode("\r\n", $headers))) fail(500, 'Mail failed');
+if (!nova_mail($TO, ['NOVA Website', 'no-reply@' . NOVA_MAIL_DOMAIN], $subject, $body, [$f['name'], $f['email']])) fail(500, 'Mail failed');
 echo json_encode(['ok' => true]);

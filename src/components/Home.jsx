@@ -60,20 +60,21 @@ export default function Home() {
         </div>
       </section>
 
-      <Band id="about" tone="plain" deco={2} aria-labelledby="home-why">
-        <div className="info-wide-head solo"><Head number={2} id="home-why" title={h.whyTitle} /></div>
-        <FeatureCards items={list(h.why)} wideFirst />
-      </Band>
-
       {work.length > 0 && (
-        <Band id="portfolio" tone="deep" deco={3} aria-labelledby="home-work">
+        <Band id="portfolio" tone="deep" deco={2} aria-labelledby="home-work">
           <div className="info-wide-head">
-            <Head number={3} id="home-work" title={h.workTitle} />
+            <Head number={2} id="home-work" title={h.workTitle} />
             <p className="info-wide-lead"><Link to="/work" className="text-link">{h.workButton || 'See all our work'}</Link></p>
           </div>
           <div className="case-grid">{work.map((cs, i) => <CaseCard key={cs.slug} cs={cs} i={i} />)}</div>
         </Band>
       )}
+
+      <Band id="about" tone="plain" deco={3} aria-labelledby="home-why">
+        <div className="info-wide-head solo"><Head number={3} id="home-why" title={h.whyTitle} /></div>
+        <FeatureCards items={list(h.why)} wideFirst />
+      </Band>
+
 
       <Band tone="glow" aria-labelledby="home-sectors">
         <div className="info-split">

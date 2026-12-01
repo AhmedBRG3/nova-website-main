@@ -14,7 +14,7 @@ mkdirSync(`${root}deploy`, { recursive: true });
 for (const f of ['site-update.zip', 'first-install.zip']) rmSync(`${root}deploy/${f}`, { force: true });
 
 const zip = (name, excludes) => execFileSync('zip', ['-qr', `../deploy/${name}`, '.', '-x', ...excludes], { cwd: `${root}dist` });
-const always = ['admin/data/users.php', 'admin/data/backups/*', 'admin/data/audit.log', 'admin/data/fail-*', '*.DS_Store'];
+const always = ['admin/data/users.php', 'admin/data/backups/*', 'admin/data/applications/*', 'admin/data/audit.log', 'admin/data/fail-*', '*.DS_Store'];
 zip('site-update.zip', [...always, 'content/*', 'uploads/up-*', 'uploads/logo-*']);
 zip('first-install.zip', always);
 console.log('deploy/site-update.zip    → every redeploy (keeps live content + logins)');

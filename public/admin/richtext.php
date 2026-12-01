@@ -98,8 +98,8 @@ function rt_validate(string $s, string $label, int $min, int $max, array $slugs,
             if ($path === false || $path === '') $path = '/';
             if ($path === '/' && $hash !== '' && !in_array($hash, RT_ANCHORS, true)) {
                 $errors[] = "$label: \"#$hash\" is not a section on the home page. Use one of: #" . implode(', #', RT_ANCHORS) . '.';
-            } elseif ($path === '/work' || $path === '/contact') {
-                // The Work and Contact pages always exist.
+            } elseif ($path === '/work' || $path === '/contact' || $path === '/careers' || $path === '/news') {
+                // The Work, Contact, Careers and News pages always exist.
                 if ($hash !== '') $errors[] = "$label: links to a page can't include a #section (\"{$l['href']}\").";
             } elseif (strncmp($path, '/work/', 6) === 0) {
                 if (!in_array(substr($path, 6), $slugs, true)) $errors[] = "$label: \"{$l['href']}\" doesn't match any case study.";

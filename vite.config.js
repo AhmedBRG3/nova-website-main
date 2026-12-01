@@ -16,9 +16,12 @@ export function lanAddresses() {
 
 // Vite doesn't run PHP. During `npm run dev` this starts PHP's built-in
 // server on public/ and proxies the PHP endpoints to it, so /admin, the
-// contact form and the sitemap work locally. Admin users, backups and logs
-// go to .dev/admin-data (git-ignored) instead of public/, so nothing from
-// local testing ends up in dist/.
+// contact form, job applications and the sitemap work locally. Admin users,
+// backups, logs and applications go to .dev/admin-data (git-ignored) instead
+// of public/, so nothing from local testing ends up in dist/.
+// Emails are never sent from this Mac: they are saved as .eml files in
+// .dev/admin-data/mail (scripts/catch-mail.sh) — double-click one to read it.
+// Uploads allow 6 MB like the live server (.user.ini), so a 5 MB CV fits.
 function phpDevServer() {
   let php;
   return {
@@ -33,9 +36,12 @@ function phpDevServer() {
         const r = spawnSync('php', [`${root}scripts/make-admin-user.php`, `--out=${devData}/users.php`], { encoding: 'utf8' });
         server.config.logger.info(`\n  Local admin logins (dev only):\n${r.stdout.replace(/^/gm, '    ')}`);
       }
-      php = spawn('php', ['-S', `127.0.0.1:${PHP_PORT}`, '-t', 'public'], {
+      php = spawn('php', [
+        '-d', `sendmail_path=${root}scripts/catch-mail.sh`, '-d', 'upload_max_filesize=6M', '-d', 'post_max_size=8M',
+        '-S', `127.0.0.1:${PHP_PORT}`, '-t', 'public',
+      ], {
         cwd: root,
-        env: { ...process.env, NOVA_ADMIN_DATA: devData },
+        env: { ...process.env, NOVA_ADMIN_DATA: devData, NOVA_MAIL_DIR: `${devData}/mail` },
         stdio: 'ignore',
       });
       server.httpServer?.once('close', () => php?.kill());
@@ -62,6 +68,7 @@ export default defineConfig({
     proxy: {
       '/admin': `http://127.0.0.1:${PHP_PORT}`,
       '/contact.php': `http://127.0.0.1:${PHP_PORT}`,
+      '/apply.php': `http://127.0.0.1:${PHP_PORT}`,
       '/sitemap.xml': { target: `http://127.0.0.1:${PHP_PORT}`, rewrite: () => '/sitemap.php' },
     },
   },

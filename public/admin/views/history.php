@@ -5,10 +5,10 @@
 // the live content is not touched.
 if (!defined('NOVA_ADMIN')) { http_response_code(404); exit; }
 
-const FILE_LABELS = ['home.json' => 'Site text', 'logos.json' => 'Client logos', 'pages.json' => 'Pages',
+const FILE_LABELS = ['categories.json' => 'Work subsections', 'home.json' => 'Site text', 'jobs.json' => 'Jobs', 'news.json' => 'News', 'logos.json' => 'Client logos', 'pages.json' => 'Pages',
                      'plugins.json' => 'Plugins & tracking', 'seo.json' => 'Home page SEO', 'work.json' => 'Case studies'];
 // Words in an audit-log line that tie it to a content file (used for backups saved before notes existed).
-const AUDIT_HINTS = ['pages.json' => '/page|PDF/i', 'work.json' => '/case study/i', 'home.json' => '/site text/i',
+const AUDIT_HINTS = ['categories.json' => '/subsection/i', 'jobs.json' => '/job/i', 'news.json' => '/news/i', 'pages.json' => '/page|PDF/i', 'work.json' => '/case study/i', 'home.json' => '/site text/i',
                      'seo.json' => '/SEO/i', 'logos.json' => '/logos/i', 'plugins.json' => '/plugins/i'];
 
 function restore_backup(string $name): ?string {

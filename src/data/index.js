@@ -9,13 +9,15 @@
 // ─────────────────────────────────────────
 
 // Fixed menu tabs. They sit among the page tabs by `order` (lower first), so the
-// menu reads About (10) · Services (20) · Work (30) · Full Package (40) · [Talk to us];
+// menu reads About (10) · Services (20) · Work (30) · Full Package (40) · News (45) · Careers (50) · [Talk to us];
 // page tabs set their own order in /admin → Pages (keep in sync with MENU_FIXED in
 // admin/views/pages.php and seo.php). `anchor`: the tab opens the page with that
 // sectionAnchor while it is live (/about), otherwise that section of the home page (/#about).
 export const NAV_LINKS = [
   { label: 'About', anchor: 'about', order: 10 },
-  { label: 'Work',  to: '/work', order: 30 },
+  { label: 'Cases', to: '/work', order: 30 },
+  { label: 'News', to: '/news', order: 45 },
+  { label: 'Careers', to: '/careers', order: 50 },
 ];
 
 export let IEI_CARDS = [
@@ -127,7 +129,7 @@ export const CONTACT = {
   website: 'novaadv.com',
   address: '3/B, Masr El Taamir Buildings, Zahraa El Maadi, Cairo, Egypt',
   hours:   'Sun–Thu 9AM–6PM',
-  mapUrl:  'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('3/B Masr El Taamir Buildings, Zahraa El Maadi, Cairo, Egypt'),
+  mapUrl:  'https://maps.app.goo.gl/9ZPFkFSfJwACX9od6?g_st=ic' + encodeURIComponent('3/B Masr El Taamir Buildings, Zahraa El Maadi, Cairo, Egypt'),
 };
 
 // WhatsApp chat link for the primary NOVA number (digits only, with country code).

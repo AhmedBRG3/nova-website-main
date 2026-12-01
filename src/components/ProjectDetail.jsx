@@ -8,15 +8,18 @@
 // ─────────────────────────────────────────
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CASE_STUDIES, SECTORS, SEO_CONTENT as seo, WORK_TYPES, getCaseStudy, getPage, getWorkPhoto, workKind } from '../data/caseStudies';
+import { CASE_STUDIES, SECTORS, SEO_CONTENT as seo, categoryLabel, getCaseStudy, getPage, getWorkPhoto, workKind } from '../data/caseStudies';
 import useSeo from '../hooks/useSeo';
 import RichText from './RichText';
 import { Actions } from './bands';
 import { stripRichText } from '../lib/richText';
 import { trackEvent } from '../lib/plugins';
 
-/** The service page for each type of work (linked while it is live). */
-const SERVICE_PAGES = { activations: 'services/brand-activations', events: 'services/events-conferences', stands: 'services/exhibition-stands' };
+/** The service page for each Work subsection (linked while it is live); the first match among the project's subsections wins. */
+const SERVICE_PAGES = {
+  activations: 'services/brand-activations', events: 'services/events-conferences', stands: 'services/exhibition-stands',
+  branding: 'services/brand-identity', digital: 'services/digital-marketing',
+};
 
 function Story({ title, children }) {
   return (
@@ -46,10 +49,10 @@ export default function ProjectDetail() {
   if (!study) {
     return (
       <section className="case-study-notfound">
-        <p className="section-eyebrow">Our Work</p>
+        <p className="section-eyebrow">Cases</p>
         <h1 className="section-title">Project not found</h1>
         <p className="section-body">That case study doesn't exist — it may have been renamed.</p>
-        <Link to="/work" className="btn-p">Back to Our Work</Link>
+        <Link to="/work" className="btn-p">Back to Cases</Link>
       </section>
     );
   }
@@ -60,8 +63,8 @@ export default function ProjectDetail() {
   const [heroBase, ...restBases] = study.photos;
   const hero = getWorkPhoto(heroBase);
   const kind = workKind(study);
-  const meta = [SECTORS[kind.sector], WORK_TYPES[kind.type], study.location, study.date].filter(Boolean);
-  const service = getPage(SERVICE_PAGES[kind.type] || '');
+  const meta = [SECTORS[kind.sector], ...kind.categories.map(categoryLabel), study.location, study.date].filter(Boolean);
+  const service = kind.categories.map((c) => getPage(SERVICE_PAGES[c] || '')).find(Boolean);
   const did = Array.isArray(study.did) ? study.did : [];
   const q = study.quote || {};
   const hasStory = study.brief || study.idea || did.length || study.how || study.result || q.text;
@@ -69,7 +72,7 @@ export default function ProjectDetail() {
   return (
     <article className="case-study" aria-label={`${study.project} case study`}>
       <div className="case-study-head">
-        <Link to="/work" className="case-study-back">← Our Work</Link>
+        <Link to="/work" className="case-study-back">← Cases</Link>
         <p className="section-eyebrow">{meta.length ? meta.join(' · ') : study.tag}</p>
         <h1 className="case-study-title">{study.project}</h1>
         <p className="case-study-client">{study.client}</p>

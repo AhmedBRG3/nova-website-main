@@ -26,7 +26,7 @@ function home_schema(array $site): array {
         $f[] = ["home.services.$i.link", "Service $n — page it opens", 'link', 1, 200, $H . 'four services'];
     }
     $f[] = ['home.workTitle', 'Section title', 'plain', 3, 60, $H . 'our work (3 case studies)'];
-    $f[] = ['home.workButton', 'Link text to the Work page', 'plain', 3, 40, $H . 'our work (3 case studies)'];
+    $f[] = ['home.workButton', 'Link text to the Cases page', 'plain', 3, 40, $H . 'our work (3 case studies)'];
     $f[] = ['home.whyTitle', 'Section title', 'plain', 3, 60, $H . 'why NOVA'];
     foreach ($site['home']['why'] ?? [] as $i => $_) {
         $f[] = ["home.why.$i.title", 'Reason ' . ($i + 1) . ' — title', 'plain', 3, 70, $H . 'why NOVA'];
@@ -54,7 +54,7 @@ function home_schema(array $site): array {
     }
     foreach ([['seoTitle', 'SEO title', 'plain', 30, 70], ['seoDescription', 'SEO description', 'plain', 70, 160], ['title', 'Headline (page H1)', 'plain', 10, 90],
               ['text', 'Text under the headline', 'rich', 40, 400], ['ctaText', 'Line above the button', 'plain', 5, 80], ['ctaLabel', 'Button text (opens the Contact page)', 'plain', 3, 40]] as [$k, $l, $t, $mn, $mx]) {
-        $f[] = ["workPage.$k", $l, $t, $mn, $mx, 'Work page (/work)'];
+        $f[] = ["workPage.$k", $l, $t, $mn, $mx, 'Cases page (/work)'];
     }
     foreach ([['seoTitle', 'SEO title', 'plain', 30, 70], ['seoDescription', 'SEO description', 'plain', 70, 160], ['title', 'Headline (page H1)', 'plain', 10, 90],
               ['text', 'Text under the headline', 'rich', 40, 400], ['thanks', 'Message after the form is sent', 'plain', 20, 200],
@@ -62,6 +62,18 @@ function home_schema(array $site): array {
               ['bookingUrl', 'Booking page (Calendly or similar) — adds “Book a call” buttons; empty = no buttons', 'url', 0, 300],
               ['linkedinUrl', 'LinkedIn page — empty = not shown', 'url', 0, 300], ['instagramUrl', 'Instagram page — empty = not shown', 'url', 0, 300]] as [$k, $l, $t, $mn, $mx]) {
         $f[] = ["contactPage.$k", $l, $t, $mn, $mx, 'Contact page (/contact)'];
+    }
+    foreach ([['seoTitle', 'SEO title', 'plain', 30, 70], ['seoDescription', 'SEO description', 'plain', 70, 160], ['title', 'Headline (page H1)', 'plain', 10, 90],
+              ['text', 'Text under the headline', 'rich', 40, 400], ['emptyText', 'Text when there are no open roles', 'plain', 20, 200],
+              ['openTitle', 'Open application — title', 'plain', 5, 60], ['openText', 'Open application — text', 'plain', 20, 200],
+              ['applyNote', 'Note under the application form (privacy)', 'plain', 20, 200],
+              ['confirmSubject', 'Confirmation email to applicants — subject (the job title is added after it)', 'plain', 5, 80],
+              ['confirmText', 'Confirmation email to applicants — what happens next (sent from info@novaadv.com after “Hi {first name}, thank you for applying for {job}…”)', 'plain', 30, 600]] as [$k, $l, $t, $mn, $mx]) {
+        $f[] = ["careersPage.$k", $l, $t, $mn, $mx, 'Careers page (/careers)'];
+    }
+    foreach ([['seoTitle', 'SEO title', 'plain', 30, 70], ['seoDescription', 'SEO description', 'plain', 70, 160], ['title', 'Headline (page H1)', 'plain', 10, 90],
+              ['text', 'Text under the headline', 'rich', 40, 300], ['emptyText', 'Text when there are no posts', 'plain', 20, 200], ['ctaText', 'Line above the contact button', 'plain', 5, 80]] as [$k, $l, $t, $mn, $mx]) {
+        $f[] = ["newsPage.$k", $l, $t, $mn, $mx, 'News page (/news)'];
     }
     return $f;
 }
@@ -87,7 +99,7 @@ function path_name(string $path): string {
  */
 function site_link_error(string $v, string $name): ?string {
     if (preg_match('~^https://[^\s<>"]+$~', $v)) return null;
-    if (in_array($v, ['/', '/work', '/contact'], true) || preg_match('~^/#(about|services|portfolio|clients|contact)$~', $v)) return null;
+    if (in_array($v, ['/', '/work', '/contact', '/careers', '/news'], true) || preg_match('~^/#(about|services|portfolio|clients|contact)$~', $v)) return null;
     if (preg_match('~^/work/([a-z0-9-]+)$~', $v, $m)) return in_array($m[1], case_slugs(), true) ? null : "$name: there is no case study /work/{$m[1]}.";
     if (preg_match('~^/([a-z0-9-]+(?:/[a-z0-9-]+)?)$~', $v, $m)) {
         return in_array($m[1], array_column(load_pages(), 'slug'), true) ? null : "$name: there is no page /{$m[1]} (see Pages).";

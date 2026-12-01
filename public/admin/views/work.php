@@ -16,6 +16,9 @@ function save_work(array $in, bool $isAdmin): array {
     $errors = [];
     if (!preg_match('/^[a-z0-9-]{3,80}$/', $slug)) $errors[] = 'Slug: 3–80 lowercase letters, numbers, hyphens.';
     foreach ($work as $c) if ($c['slug'] === $slug && $slug !== $orig) $errors[] = 'That slug already exists.';
+    if (!$isNew && $slug !== $orig && ($used = case_study_used_by($orig))) {
+        $errors[] = "Can't change the address: these link to /work/$orig (" . implode('; ', $used) . '). Change those first, or keep the address.';
+    }
     foreach (['client' => 'Client', 'project' => 'Project title', 'tag' => 'Tag'] as $k => $n) {
         if (len($cs[$k]) < 2 || len($cs[$k]) > 160) $errors[] = "$n must be 2–160 characters.";
     }
@@ -24,9 +27,10 @@ function save_work(array $in, bool $isAdmin): array {
     if (len($cs['seoDescription']) < 70 || len($cs['seoDescription']) > 160) $errors[] = 'SEO description must be 70–160 characters.';
     if ($cs['order'] < 1 || $cs['order'] > 999) $errors[] = 'Order must be 1–999.';
 
-    // Work page filters (empty = sorted from the tag) and the case-study story.
-    $type = $f('type'); $sector = $f('sector');
-    $cs['type'] = isset(NOVA_WORK_TYPES[$type]) ? $type : '';
+    // Work page subsections (none ticked = sorted from the tag), sector, and the case-study story.
+    $labels = nova_category_labels(ROOT);
+    $cs['categories'] = array_values(array_filter(array_keys($labels), function ($s) use ($in) { return in_array($s, (array)($in['categories'] ?? []), true); }));
+    $sector = $f('sector');
     $cs['sector'] = isset(NOVA_SECTORS[$sector]) ? $sector : '';
     $links = [array_merge(array_column($work, 'slug'), [$slug]), page_slugs()];
     foreach (['location' => ['City, country', 80], 'date' => ['Month and year', 40], 'idea' => ['What we did — the idea in one sentence', 220]] as $k => [$n, $max]) {
@@ -82,9 +86,12 @@ function work_photo_entry(string $id, string $alt): array {
     return $entry;
 }
 
-/** Filters and the optional story sections of a case study. */
+/** Subsections, sector and the optional story sections of a case study. */
 function work_story_fields(array $cs): string {
-    $kind = nova_work_kind($cs);
+    $labels = nova_category_labels(ROOT);
+    $kind = nova_work_kind($cs, $labels);
+    $auto = nova_work_kind(['tag' => $cs['tag'] ?? '', 'type' => $cs['type'] ?? ''], $labels)['categories'];
+    $ticked = !empty($cs['categories']) ? (array)$cs['categories'] : [];
     $select = function (string $name, string $label, array $options, string $value, string $auto) {
         $b = '<div><label for="cs-' . $name . '">' . $label . '</label><select id="cs-' . $name . '" name="' . $name . '">'
            . '<option value="">Automatic from the tag' . ($auto !== '' ? ' (' . e($options[$auto]) . ')' : ' (none)') . '</option>';
@@ -92,11 +99,19 @@ function work_story_fields(array $cs): string {
         return $b . '</select></div>';
     };
     $q = $cs['quote'] ?? [];
-    return '<fieldset><legend>Work page filters</legend><div class="two">'
-        . $select('type', 'Type of work', NOVA_WORK_TYPES, (string)($cs['type'] ?? ''), (string)nova_work_kind(['tag' => $cs['tag'] ?? ''])['type'])
-        . $select('sector', 'Sector', NOVA_SECTORS, (string)($cs['sector'] ?? ''), (string)nova_work_kind(['tag' => $cs['tag'] ?? ''])['sector'])
-        . '</div><div class="hint">Also decides which service pages show this project (e.g. Exhibition Stands → “Stands we\'ve built”). Now: '
-        . e(NOVA_WORK_TYPES[$kind['type']] ?? 'no type') . ' · ' . e(NOVA_SECTORS[$kind['sector']] ?? 'no sector') . '.</div></fieldset>'
+    $boxes = '';
+    foreach ($labels as $s => $l) {
+        $boxes .= '<label class="cat-box"><input type="checkbox" name="categories[]" value="' . e($s) . '"' . (in_array($s, $ticked, true) ? ' checked' : '') . '> ' . e($l) . '</label>';
+    }
+    $autoNames = array_map(function ($s) use ($labels) { return $labels[$s]; }, $auto);
+    return '<fieldset><legend>Work page subsections</legend>'
+        . '<div class="hint">Tick every subsection this project belongs to; it shows under each one on <a href="/work" target="_blank">/work</a> and on the matching service pages (e.g. Booths &amp; Stands → “Stands we\'ve built”). '
+        . 'Add or remove subsections in <a href="/admin/?view=categories">Work subsections</a>.'
+        . ($ticked ? '' : ' None ticked: sorted from the tag' . ($autoNames ? ' (' . e(implode(', ', $autoNames)) . ')' : ' (none)') . '.') . '</div>'
+        . '<div class="cat-boxes">' . ($boxes ?: '<span class="hint">No subsections yet.</span>') . '</div>'
+        . '<div class="two">' . $select('sector', 'Sector', NOVA_SECTORS, (string)($cs['sector'] ?? ''), (string)nova_work_kind(['tag' => $cs['tag'] ?? ''], $labels)['sector']) . '</div>'
+        . '<div class="hint">Now shown under: ' . e($kind['categories'] ? implode(', ', array_map(function ($s) use ($labels) { return $labels[$s]; }, $kind['categories'])) : 'no subsection (only in “All”)')
+        . ' · ' . e(NOVA_SECTORS[$kind['sector']] ?? 'no sector') . '.</div></fieldset>'
         . '<fieldset><legend>The story (optional — each part shows only when filled)</legend>'
         . '<div class="hint">“From Brief to Opening Day”. Only facts the client has approved in writing; no invented or rounded-up numbers.</div>'
         . '<div class="two">' . plain_field('location', 'City, country', (string)($cs['location'] ?? ''), 0, 80) . plain_field('date', 'Month and year', (string)($cs['date'] ?? ''), 0, 40) . '</div>'
@@ -109,7 +124,8 @@ function work_story_fields(array $cs): string {
         . '<label>Client quote</label><textarea name="quote_text" rows="2" style="min-height:0">' . e($q['text'] ?? '') . '</textarea>'
         . '<div class="three">' . plain_field('quote_name', 'Name', (string)($q['name'] ?? ''), 0, 80) . plain_field('quote_title', 'Title', (string)($q['title'] ?? ''), 0, 80)
         . plain_field('quote_company', 'Company', (string)($q['company'] ?? ''), 0, 80) . '</div></fieldset>'
-        . '<style>.two{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 12px}@media(max-width:640px){.two,.three{grid-template-columns:1fr}}</style>';
+        . '<style>.cat-boxes{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 4px}.cat-box{display:inline-flex;gap:6px;align-items:center;margin:0;font-weight:400}'
+        . '.two{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 12px}@media(max-width:640px){.two,.three{grid-template-columns:1fr}}</style>';
 }
 
 /** One photo row: picker + thumbnail + alt text. */
@@ -119,6 +135,29 @@ function work_photo_row(array $p, array $ids): string {
     $thumb = $p['id'] !== '' && nova_photo_dir($p['id']) ? ' src="' . e(nova_photo_url($p['id'], 420)) . '"' : ' hidden';
     return $b . '</select><img alt="" data-thumb' . $thumb . ' style="width:100%;margin-top:6px;border-radius:6px"></div>'
         . '<textarea name="photo_alt[]" style="min-height:60px" aria-label="Alt text" placeholder="Describe what is visible, e.g. “Pfizer booth with a curved LED wall at the cardiology congress”">' . e($p['alt']) . '</textarea></div>';
+}
+
+/**
+ * What would break if case study $slug went away or got a new address: news posts about it
+ * (project highlights), and pages, posts, jobs or other case studies linking to /work/$slug.
+ */
+function case_study_used_by(string $slug): array {
+    $needle = '#\]\(/work/' . preg_quote($slug, '#') . '[)\#]#';
+    $hits = [];
+    foreach (read_content('news.json') as $n) {
+        if (($n['caseStudy'] ?? '') === $slug || preg_match($needle, (string)($n['summary'] ?? '') . ' ' . (string)($n['body'] ?? ''))) $hits[] = 'News: ' . ($n['title'] ?? '');
+    }
+    foreach (nova_load_logos(ROOT) as $l) if (($l['caseStudy'] ?? '') === $slug) $hits[] = 'Client logos (home): ' . $l['name'];
+    foreach (load_pages() as $p) {
+        foreach ((array)($p['logos'] ?? []) as $l) if (($l['caseStudy'] ?? '') === $slug) $hits[] = 'Client logos on page “' . $p['title'] . '”: ' . ($l['name'] ?? '');
+        if (in_array($slug, (array)($p['clientNames'] ?? []), true)) $hits[] = 'Client names on page “' . $p['title'] . '”';
+        if (preg_match($needle, json_encode($p, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))) $hits[] = 'Page: ' . $p['title'];
+    }
+    foreach (read_content('jobs.json') as $j) if (preg_match($needle, json_encode($j, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))) $hits[] = 'Job: ' . $j['title'];
+    foreach (read_content('work.json') as $c) if (($c['slug'] ?? '') !== $slug && preg_match($needle, json_encode($c, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))) $hits[] = 'Case study: ' . $c['project'];
+    $site = array_intersect_key(nova_load_site(ROOT), ['home' => 1, 'workPage' => 1, 'contactPage' => 1, 'careersPage' => 1, 'newsPage' => 1]);
+    if (preg_match($needle, json_encode($site, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))) $hits[] = 'Site text';
+    return $hits;
 }
 
 function delete_work(string $slug): void {
