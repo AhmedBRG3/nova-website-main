@@ -773,6 +773,21 @@ try {
     ok((await req('/sitemap.xml')).text.includes('/news/new-client-signed<') && (await req('/sitemap.xml')).text.includes('/news<'), 'sitemap lists /news and the post');
     r = await nf('', { slug: 'future-news', date: day(10), title: 'A post scheduled for the future' });
     ok(r.status === 302 && (await req('/news/future-news')).status === 404 && !(await req('/news')).text.includes('scheduled for the future'), 'a post dated in the future stays hidden until that day');
+    // Insights: articles, longer text, optional author
+    const longPara = 'Brands that show up in person earn a kind of trust that a feed rarely does, and the numbers from our last season show it clearly. '.repeat(8).trim();
+    const article = Array.from({ length: 6 }, () => longPara).join('\n\n'); // ~6,500 characters, over the 3,000 news limit
+    r = await nf('', { slug: 'company-too-long', body: article });
+    ok(r.status === 200 && r.text.includes('max 3,000 characters'), 'company news keeps the 3,000-character limit', errorsOf(r.text));
+    r = await nf('', { slug: 'why-stands-still-matter', type: 'insight', title: 'Why exhibition stands still matter in a digital year', body: article, author: 'X' });
+    ok(r.status === 200 && r.text.includes('Written by: 3–60 characters'), 'an insight author must be 3–60 characters', errorsOf(r.text));
+    r = await nf('', { slug: 'why-stands-still-matter', type: 'insight', title: 'Why exhibition stands still matter in a digital year', body: article, author: 'Sara Adel, Strategy Lead' });
+    ok(r.status === 302, 'an insight article longer than 3,000 characters is saved', errorsOf(r.text));
+    const savedInsight = JSON.parse(readFileSync(`${CONTENT}/news.json`, 'utf8')).find((p) => p.slug === 'why-stands-still-matter') || {};
+    ok(savedInsight.type === 'insight' && savedInsight.author === 'Sara Adel, Strategy Lead', 'news.json keeps the type and author', JSON.stringify([savedInsight.type, savedInsight.author]));
+    pg = await req('/news/why-stands-still-matter');
+    ok(pg.status === 200 && pg.text.includes('"@type":"BlogPosting"') && pg.text.includes('"author":{"@type":"Person","name":"Sara Adel, Strategy Lead"}') && pg.text.includes('<p>Insights · '),
+      'an insight page has BlogPosting JSON-LD with its author');
+    ok((await req('/admin/?view=post')).text.includes('<option value="insight">Insights</option>'), 'the post editor offers “Insights”');
     // Project highlight
     r = await nf('', { slug: 'stand-at-congress', type: 'project', title: 'A new stand at the cardiology congress', photo_id: 'work-01', photo_alt: alt, caseStudy: cs.slug, body: 'We designed and built this stand in our own facility.' });
     ok(r.status === 302, 'a project highlight is saved', errorsOf(r.text));
@@ -811,7 +826,7 @@ try {
     // Photo in use cannot be deleted; deleting a post works for the editor.
     const navs = ((await req('/')).text.match(/<nav aria-label="Main navigation">(.*?)<\/nav>/s) || [])[1] || '';
     ok([...navs.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).slice(0, 6).join(' ') === '/about /services /work /full-marketing-package /news /careers', 'crawler menu: About · Services · Work · Full Package · News · Careers');
-    for (const slug of ['future-news', 'stand-at-congress', 'expo-2027', 'expo-last-year', 'new-client-signed']) {
+    for (const slug of ['future-news', 'stand-at-congress', 'expo-2027', 'expo-last-year', 'new-client-signed', 'why-stands-still-matter']) {
       const h = (await req('/admin/?view=news')).text;
       r = await req('/admin/', { method: 'POST', form: { action: 'delete_post', slug, csrf: csrfOf(h), base_version: (h.match(/name="base_version" value="([^"]+)"/) || [])[1] } });
       ok(r.status === 302 && (await req(`/news/${slug}`)).status === 404, `post ${slug} deleted`);

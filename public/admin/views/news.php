@@ -43,8 +43,16 @@ function save_post(array $in): array {
     $links = [case_slugs(), page_slugs()];
     $errors = array_merge($errors, rt_validate($post['summary'], 'Summary', 40, 260, ...$links));
     $paras = array_values(array_filter(array_map('trim', preg_split('/\n\s*\n/', $post['body']))));
-    if (len($post['body']) > 3000) $errors[] = 'Text: max 3,000 characters.';
-    if (count($paras) > 12) $errors[] = 'Text: at most 12 paragraphs.';
+    // Insights are articles, so they may run longer than news.
+    [$maxChars, $maxParas] = $type === 'insight' ? [15000, 40] : [3000, 12];
+    if (len($post['body']) > $maxChars) $errors[] = 'Text: max ' . number_format($maxChars) . ' characters.';
+    if (count($paras) > $maxParas) $errors[] = "Text: at most $maxParas paragraphs.";
+    if ($type === 'insight') {
+        $post['author'] = $one('author');
+        if ($post['author'] !== '' && (len($post['author']) < 3 || len($post['author']) > 60)) $errors[] = 'Written by: 3–60 characters (or leave empty for “NOVA”).';
+        if (strpos($post['author'], '](') !== false) $errors[] = 'Written by: links aren\'t allowed here.';
+        if ($post['author'] === '') unset($post['author']);
+    }
     foreach ($paras as $i => $para) $errors = array_merge($errors, rt_validate(str_replace("\n", ' ', $para), 'Text, paragraph ' . ($i + 1), 10, 1500, ...$links));
     if ($type !== 'event' && $paras === []) $errors[] = 'Text: write at least one paragraph.';
     if ($post['seoTitle'] !== '' && (len($post['seoTitle']) < 20 || len($post['seoTitle']) > 70)) $errors[] = 'SEO title: 20–70 characters (or leave empty to use the title).';
@@ -143,6 +151,7 @@ function view_post_edit(string $slug, ?array $draft): string {
        . '<div class="hint" data-for="company">News about NOVA: a new client, service, facility or team member.</div>'
        . '<div class="hint" data-for="project">A project we delivered. It links to its case study and needs a photo.</div>'
        . '<div class="hint" data-for="event">Where NOVA\'s work will be seen next. It moves to the past by itself after the end date.</div>'
+       . '<div class="hint" data-for="insight">An article: what NOVA has learned about marketing, brands, events or the market. Up to 15,000 characters.</div>'
        . '<label>Date</label><input type="date" name="date" value="' . e($post['date']) . '" style="max-width:200px">'
        . '<label>Address</label><input type="text" name="slug" value="' . e($post['slug']) . '"' . ($isNew ? '' : ' readonly') . ' placeholder="new-stand-at-congress">'
        . '<div class="hint">' . ($isNew ? 'Lowercase letters, numbers and dashes. The page will be <code>/news/…</code>. It cannot be changed later.' : 'Locked — changing it would break the page address.') . '</div>'
@@ -154,7 +163,8 @@ function view_post_edit(string $slug, ?array $draft): string {
        . '<div class="two"><div><label>Venue</label><input type="text" name="ev_venue" value="' . e($ev['venue'] ?? '') . '" placeholder="Cairo International Convention Centre" maxlength="120"></div>'
        . '<div><label>City</label><input type="text" name="ev_city" value="' . e($ev['city'] ?? '') . '" placeholder="Cairo" maxlength="80"></div></div>'
        . '<label>Event website (optional)</label><input type="text" name="ev_link" value="' . e($ev['link'] ?? '') . '" placeholder="https://…" spellcheck="false"></fieldset>'
-       . '<label>Text</label><textarea name="body" rows="9" data-rich data-min="0" data-max="3000">' . e((string)$post['body']) . '</textarea>'
+       . '<div data-show="insight">' . plain_field('author', 'Written by (optional — empty shows “NOVA”)', (string)($post['author'] ?? ''), 0, 60, 'e.g. “Omar Rafee, Strategy Director”.') . '</div>'
+       . '<label>Text</label><textarea name="body" rows="9" data-rich data-min="0" data-max="' . (($post['type'] ?? '') === 'insight' ? 15000 : 3000) . '">' . e((string)$post['body']) . '</textarea>'
        . '<div class="rt-preview" aria-live="polite"></div><div class="hint">Separate paragraphs with an empty line. Links: use the same [words](https://…) form, or /work/…, /about, /contact. Events can have no text.</div>'
        . '<label>Photo</label><div class="photo"><div><select name="photo_id" data-photo aria-label="Photo">' . $photoOpts . '</select><img alt="" data-thumb' . $thumb . ' style="width:100%;margin-top:6px;border-radius:6px"></div>'
        . '<textarea name="photo_alt" style="min-height:60px" aria-label="Photo description (alt text)" placeholder="Describe what is visible, e.g. “NOVA\'s curved exhibition stand at the 2026 cardiology congress”">' . e($photo['alt'] ?? '') . '</textarea></div>'
@@ -170,7 +180,8 @@ function view_post_edit(string $slug, ?array $draft): string {
   var form=document.getElementById('post-form'),type=document.getElementById('post-type');
   function show(){var t=type.value;
     [].forEach.call(form.querySelectorAll('[data-show]'),function(el){el.hidden=el.dataset.show!==t});
-    [].forEach.call(form.querySelectorAll('[data-for]'),function(el){el.hidden=el.dataset.for!==t});}
+    [].forEach.call(form.querySelectorAll('[data-for]'),function(el){el.hidden=el.dataset.for!==t});
+    var body=form.querySelector('[name=body]');if(body){body.dataset.max=t==='insight'?'15000':'3000';body.dispatchEvent(new Event('input',{bubbles:true}));}}
   type.addEventListener('change',show);show();
   var sel=form.querySelector('[data-photo]'),img=form.querySelector('[data-thumb]'),alt=form.querySelector('[name=photo_alt]');
   function thumb(){if(sel.value){img.src='/'+(sel.value.indexOf('up-')===0?'uploads':'work')+'/'+sel.value+'-420.jpg';img.hidden=false;}else img.hidden=true;}

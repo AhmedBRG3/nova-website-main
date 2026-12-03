@@ -39,6 +39,7 @@ function PostView({ slug }) {
             <p className="news-meta">
               <span className="news-type">{NEWS_TYPES[post.type]}</span>
               <time dateTime={post.date}>{formatDate(post.date)}</time>
+              {post.type === 'insight' && <span>By {post.author || 'NOVA'}</span>}
               {post.type === 'event' && !isUpcoming(post) && <span>Past event</span>}
             </p>
             {post.photo?.id && <figure className="news-post-photo"><PostPhoto post={post} sizes="(max-width:900px) 92vw, 720px" eager /></figure>}

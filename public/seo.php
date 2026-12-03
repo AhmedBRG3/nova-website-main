@@ -54,6 +54,10 @@ $org = [
     'address' => ['@type' => 'PostalAddress', 'streetAddress' => '3/B, Masr El Taamir Buildings, Zahraa El Maadi',
                   'addressLocality' => 'Cairo', 'addressCountry' => 'EG'],
 ];
+// Facebook / Instagram / LinkedIn pages set in Site text → Contact page.
+$social = array_filter(['Facebook' => $site_text['contactPage']['facebookUrl'] ?? '', 'Instagram' => $site_text['contactPage']['instagramUrl'] ?? '',
+    'LinkedIn' => $site_text['contactPage']['linkedinUrl'] ?? ''], function ($u) { return is_string($u) && preg_match('~^https://[^\s<>"]{4,}$~', $u); });
+if ($social) $org['sameAs'] = array_values($social);
 $text = function ($s) use ($rich) { return '<p>' . $rich($s) . '</p>'; };
 $faqLd = function (array $faqs) { return ['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map(function ($f) {
     return ['@type' => 'Question', 'name' => $f['q'] ?? '', 'acceptedAnswer' => ['@type' => 'Answer', 'text' => rt_strip((string)($f['a'] ?? ''))]];
@@ -137,7 +141,8 @@ if ($path === '/') {
           . '<h2>The quickest ways to reach us</h2><ul><li>Phone: <a href="tel:+201299911031">+20 12 999 11 031</a> / <a href="tel:+201299911032">+20 12 999 11 032</a></li>'
           . '<li>Email: <a href="mailto:info@novaadv.com">info@novaadv.com</a></li></ul>'
           . '<h2>Visit us</h2><p>Head office: 3/B, Masr El Taamir Buildings, Zahraa El Maadi, Cairo, Egypt</p>'
-          . (!empty($cp['facility']) ? '<p>Production facility: ' . $e($cp['facility']) . '</p>' : '') . (!empty($cp['hours']) ? '<p>Working hours: ' . $e($cp['hours']) . '</p>' : '') . '</article>';
+          . (!empty($cp['facility']) ? '<p>Production facility: ' . $e($cp['facility']) . '</p>' : '') . (!empty($cp['hours']) ? '<p>Working hours: ' . $e($cp['hours']) . '</p>' : '')
+          . ($social ? '<h2>Follow us</h2><ul>' . implode('', array_map(function ($n, $u) use ($e) { return '<li><a href="' . $e($u) . '">' . $e($n) . '</a></li>'; }, array_keys($social), $social)) . '</ul>' : '') . '</article>';
 } elseif (preg_match('#^/work/([a-z0-9-]+)$#', $path, $m)) {
     $cs = null;
     foreach ($work as $c) if (($c['slug'] ?? '') === $m[1]) { $cs = $c; break; }
@@ -211,9 +216,10 @@ if ($path === '/') {
             if ($ph) $image = nova_photo_url((string)$post['photo']['id'], max($ph['widths']));
             $ld[] = ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => [
                 $crumb(1, 'Home', $site . '/'), $crumb(2, 'News', $site . '/news'), $crumb(3, $post['title'], $site . $path)]];
-            $article = ['@context' => 'https://schema.org', '@type' => 'NewsArticle', 'headline' => mb_substr($post['title'], 0, 110), 'datePublished' => $post['date'],
+            $isInsight = ($post['type'] ?? '') === 'insight';
+            $article = ['@context' => 'https://schema.org', '@type' => $isInsight ? 'BlogPosting' : 'NewsArticle', 'headline' => mb_substr($post['title'], 0, 110), 'datePublished' => $post['date'],
                 'dateModified' => $post['date'], 'description' => $desc, 'mainEntityOfPage' => $site . $path,
-                'author' => ['@type' => 'Organization', 'name' => 'NOVA Marketing & Events'],
+                'author' => $isInsight && !empty($post['author']) ? ['@type' => 'Person', 'name' => $post['author']] : ['@type' => 'Organization', 'name' => 'NOVA Marketing & Events'],
                 'publisher' => ['@type' => 'Organization', 'name' => 'NOVA Marketing & Events', 'logo' => ['@type' => 'ImageObject', 'url' => $site . '/favicon.svg']]];
             if ($ph) $article['image'] = [$site . $image];
             $ld[] = $article;

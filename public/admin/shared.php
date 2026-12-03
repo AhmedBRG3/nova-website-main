@@ -131,7 +131,7 @@ function nova_open_jobs(string $root): array {
 // and events (start/end date, venue). A post is visible while it is published and its date has
 // come. An event is "upcoming" until its end (or start) date has passed. JS twin: openNews() in
 // src/data/caseStudies.js.
-const NOVA_NEWS_TYPES = ['company' => 'Company news', 'project' => 'Project highlight', 'event' => 'Event'];
+const NOVA_NEWS_TYPES = ['company' => 'Company news', 'project' => 'Project highlight', 'event' => 'Event', 'insight' => 'Insights'];
 
 /** Every saved post (published or not), newest first. */
 function nova_load_news(string $root): array {

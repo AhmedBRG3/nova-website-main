@@ -147,7 +147,7 @@ export function getPost(slug) {
   return openNews().find((p) => p.slug === slug);
 }
 
-export const NEWS_TYPES = { company: 'Company news', project: 'Project highlight', event: 'Event' };
+export const NEWS_TYPES = { company: 'Company news', project: 'Project highlight', event: 'Event', insight: 'Insights' };
 
 /** Every job saved in /admin → Jobs (open or not), in the admin's order. */
 export let JOBS = [];

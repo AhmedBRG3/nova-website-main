@@ -60,7 +60,9 @@ function home_schema(array $site): array {
               ['text', 'Text under the headline', 'rich', 40, 400], ['thanks', 'Message after the form is sent', 'plain', 20, 200],
               ['hours', 'Working hours', 'plain', 5, 80], ['facility', 'Production facility address', 'plain', 5, 160],
               ['bookingUrl', 'Booking page (Calendly or similar) — adds “Book a call” buttons; empty = no buttons', 'url', 0, 300],
-              ['linkedinUrl', 'LinkedIn page — empty = not shown', 'url', 0, 300], ['instagramUrl', 'Instagram page — empty = not shown', 'url', 0, 300]] as [$k, $l, $t, $mn, $mx]) {
+              ['facebookUrl', 'Facebook page (icon in the footer and on Contact) — empty = not shown', 'url', 0, 300],
+              ['instagramUrl', 'Instagram page (icon in the footer and on Contact) — empty = not shown', 'url', 0, 300],
+              ['linkedinUrl', 'LinkedIn page (icon in the footer and on Contact) — empty = not shown', 'url', 0, 300]] as [$k, $l, $t, $mn, $mx]) {
         $f[] = ["contactPage.$k", $l, $t, $mn, $mx, 'Contact page (/contact)'];
     }
     foreach ([['seoTitle', 'SEO title', 'plain', 30, 70], ['seoDescription', 'SEO description', 'plain', 70, 160], ['title', 'Headline (page H1)', 'plain', 10, 90],

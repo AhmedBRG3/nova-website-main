@@ -1,5 +1,19 @@
 [
     {
+        "slug": "mock-insight-why-stands-still-matter",
+        "enabled": true,
+        "type": "insight",
+        "date": "2026-11-30",
+        "title": "Why exhibition stands still matter in a digital year",
+        "summary": "Sample insight. Feeds are crowded and attention is short, yet the brands that meet people face to face are the ones they remember. Here is why.",
+        "author": "NOVA Strategy Team",
+        "photo": {
+            "id": "work-16",
+            "alt": "Sample photo: a branded exhibition stand welcoming visitors at a trade show"
+        },
+        "body": "Sample insight article for testing the News page.\n\nDigital media lets a brand reach millions of people in a day. A stand lets it spend ten real minutes with the right hundred. At a medical congress, those hundred people are the doctors who decide what their patients take home.\n\nThe best stands we have built do three things. They make the brand easy to spot from the far end of the hall, they give visitors a reason to step in, and they give the brand team a quiet corner for the conversations that matter.\n\nThe digital work does not stop at the door. Every stand we plan comes with the content, social posts and follow-up that turn a three-day event into a campaign that runs all year."
+    },
+    {
         "slug": "mock-new-stand-cardiology-congress",
         "enabled": true,
         "type": "project",
@@ -14,6 +28,27 @@
         "caseStudy": "ofev-boehringer-ingelheim"
     },
     {
+        "slug": "mock-event-pharma-expo-2027",
+        "enabled": true,
+        "type": "event",
+        "date": "2026-11-25",
+        "title": "Meet NOVA at the Africa Health ExCon 2027",
+        "summary": "Sample event. We will be building three stands at the Africa Health ExCon in Cairo. Come and see the work in person.",
+        "body": "Sample event post for testing the News page.",
+        "seoTitle": "",
+        "seoDescription": "",
+        "photo": {
+            "id": "work-13",
+            "alt": "Sample photo: a large exhibition stand at a health conference"
+        },
+        "event": {
+            "start": "2027-06-14",
+            "end": "2027-06-17",
+            "venue": "Egypt International Exhibition Center",
+            "city": "Cairo"
+        }
+    },
+    {
         "slug": "mock-new-office-announcement",
         "enabled": true,
         "type": "company",
@@ -21,5 +56,79 @@
         "title": "NOVA is growing: new team members join in Cairo",
         "summary": "Mock post for testing the News page. Three new specialists join our strategy, design and digital teams this month.",
         "body": "Mock post for testing the News page.\n\nWe are growing across strategy, branding, digital and live experiences."
+    },
+    {
+        "slug": "mock-insight-brief-to-opening-day",
+        "enabled": true,
+        "type": "insight",
+        "date": "2026-11-12",
+        "title": "From brief to opening day: how we plan a launch in 6 weeks",
+        "summary": "Sample insight. A week-by-week look at how one team takes a product launch from the first brief to the opening night, without hand-offs.",
+        "author": "NOVA Events Team",
+        "body": "Sample insight article for testing the News page.\n\nWeek one is all questions: who must be in the room, what they should feel and what they should do the next morning.\n\nWeeks two to four are design and build. Because the stand, the printed material and the digital content come from one team, nothing waits for another agency.\n\nWeeks five and six are rehearsals, installation and the details guests never notice when they are right.",
+        "photo": {
+            "id": "work-26",
+            "alt": "Sample photo: a brand activation set up for a product launch event"
+        }
+    },
+    {
+        "slug": "mock-project-wegovy-journey",
+        "enabled": true,
+        "type": "project",
+        "date": "2026-11-05",
+        "title": "A patient journey experience for Wegovy",
+        "summary": "Sample project highlight. An interactive patient journey that walked doctors through every step of treatment.",
+        "body": "Sample project post for testing the News page.\n\nThe experience was designed, built and run by one NOVA team.",
+        "photo": {
+            "id": "work-35",
+            "alt": "Sample photo: an interactive patient journey installation at a medical event"
+        },
+        "caseStudy": "wegovy-patient-journey"
+    },
+    {
+        "slug": "mock-project-education-expo",
+        "enabled": true,
+        "type": "project",
+        "date": "2026-10-28",
+        "title": "Three schools, one stand at the Jeddah education expo",
+        "summary": "Sample project highlight. A shared stand that gave three Jeddah schools their own space and one strong presence.",
+        "body": "Sample project post for testing the News page.\n\nWe designed one stand with three zones, so each school kept its own identity.",
+        "photo": {
+            "id": "work-06",
+            "alt": "Sample photo: an education expo stand shared by three schools in Jeddah"
+        },
+        "caseStudy": "education-expo-jeddah"
+    },
+    {
+        "slug": "mock-insight-healthcare-marketing-egypt",
+        "enabled": true,
+        "type": "insight",
+        "date": "2026-10-20",
+        "title": "Five lessons from ten years of healthcare marketing in Egypt",
+        "summary": "Sample insight. What pharma brands get right, what they often miss, and how awareness campaigns reach patients as well as doctors.",
+        "body": "Sample insight article for testing the News page.\n\nHealthcare marketing has rules that other categories do not, and good work respects them while still telling a human story.\n\nThe campaigns that perform best speak to doctors with evidence and to patients with empathy, and they show up where each audience already spends its time.",
+        "photo": {
+            "id": "work-30",
+            "alt": "Sample photo: a kidney disease awareness campaign stand in Cairo"
+        }
+    },
+    {
+        "slug": "mock-event-summit-recap",
+        "enabled": true,
+        "type": "event",
+        "date": "2026-09-30",
+        "title": "Recap: the Novo Nordisk growth summit",
+        "summary": "Sample past event. Two days, four hundred guests and one stage, all designed and produced by NOVA.",
+        "body": "Sample event post for testing the News page.",
+        "photo": {
+            "id": "work-18",
+            "alt": "Sample photo: the main stage at a corporate growth summit"
+        },
+        "event": {
+            "start": "2026-09-22",
+            "end": "2026-09-23",
+            "venue": "Cairo Marriott Hotel",
+            "city": "Cairo"
+        }
     }
 ]
